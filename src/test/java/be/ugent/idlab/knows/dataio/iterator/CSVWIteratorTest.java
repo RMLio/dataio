@@ -114,12 +114,22 @@ public class CSVWIteratorTest extends TestCore {
             runMapperTest(access, config);
         }
 
+        // encoding.csv is UTF-16BE with a byte order mark; the configuration decodes it
         @Test
         public void test_00002a_encoding() throws Exception {
-            Access access = new LocalFileAccess("", "src/test/resources/csvw/mapper/encoding.csv", "csv", StandardCharsets.UTF_16BE);
+            Access access = new LocalFileAccess("", "src/test/resources/csvw/mapper/encoding.csv", "csv");
             CSVWConfiguration config = CSVWConfiguration.builder().withEncoding(StandardCharsets.UTF_16BE).build();
 
             runMapperTest(access, config);
+        }
+
+        // the access decodes the same file, and the configuration reads UTF-8
+        @Test
+        public void test_00002b_encoding_of_the_access() throws Exception {
+            Access access = new LocalFileAccess("", "src/test/resources/csvw/mapper/encoding.csv", "csv",
+                    StandardCharsets.UTF_16BE);
+
+            runMapperTest(access, CSVWConfiguration.DEFAULT);
         }
 
         @Test

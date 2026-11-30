@@ -1,10 +1,14 @@
 package be.ugent.idlab.knows.dataio.access;
 
+import be.ugent.idlab.knows.dataio.compression.Compression;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serial;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import static be.ugent.idlab.knows.dataio.utils.Utils.getHashOfString;
@@ -16,9 +20,11 @@ import static be.ugent.idlab.knows.dataio.utils.Utils.getInputStreamFromURL;
 public class RemoteFileAccess implements Access {
 
     @Serial
-    private static final long serialVersionUID = -681410592061545964L;
+    private static final long serialVersionUID = 2378460951243870113L;
     private final String location;
     private final String contentType;
+    private final String encoding;
+    private final Compression compression;
 
     public RemoteFileAccess(String location) {
         this(location, "");
@@ -31,13 +37,43 @@ public class RemoteFileAccess implements Access {
      * @param contentType the content type of the remote file.
      */
     public RemoteFileAccess(String location, String contentType) {
-        this.location = location;
-        this.contentType = contentType;
+        this(location, contentType, StandardCharsets.UTF_8, Compression.None);
     }
 
+    /**
+     * Creates an access to a remote file with an encoding and compression.
+     *
+     * @param location    the location of the remote file.
+     * @param contentType the content type of the remote file.
+     * @param encoding    the encoding of the remote file.
+     * @param compression the compression of the remote file.
+     */
+    public RemoteFileAccess(String location, String contentType, Charset encoding, Compression compression) {
+        this.location = location;
+        this.contentType = contentType;
+        this.encoding = encoding.name();
+        this.compression = compression;
+    }
+
+    /**
+     * Gives the content of the remote file in UTF-8,
+     * decompressed and transcoded from the file's encoding.
+     *
+     * @return the content of the remote file
+     * @throws IOException when the file cannot be read
+     */
     @Override
     public InputStream getInputStream() throws IOException {
-        return getInputStreamFromURL(new URL(location), contentType);
+        return FileStreams.utf8Content(getInputStreamFromURL(new URL(location), contentType), compression, getEncoding());
+    }
+
+    /**
+     * Gives the encoding of the remote file.
+     *
+     * @return the encoding
+     */
+    public Charset getEncoding() {
+        return Charset.forName(encoding);
     }
 
     /**
@@ -54,7 +90,8 @@ public class RemoteFileAccess implements Access {
     @Override
     public boolean equals(Object o) {
         if (o instanceof RemoteFileAccess access) {
-            return location.equals(access.getLocation()) && contentType.equals(access.getContentType());
+            return location.equals(access.getLocation()) && contentType.equals(access.getContentType())
+                    && encoding.equals(access.encoding) && compression == access.compression;
         } else {
             return false;
         }
@@ -62,7 +99,7 @@ public class RemoteFileAccess implements Access {
 
     @Override
     public int hashCode() {
-        return getHashOfString(getLocation() + getContentType());
+        return getHashOfString(getLocation() + getContentType() + encoding + compression);
     }
 
     /**

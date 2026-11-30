@@ -1,13 +1,19 @@
 package be.ugent.idlab.knows.dataio.records;
 
 import be.ugent.idlab.knows.dataio.access.LocalFileAccess;
+import be.ugent.idlab.knows.dataio.access.VirtualAccess;
+import be.ugent.idlab.knows.dataio.exceptions.InvalidReferenceException;
 import be.ugent.idlab.knows.dataio.iterators.JSONSourceIterator;
 import be.ugent.idlab.knows.dataio.iterators.SourceIterator;
+import be.ugent.idlab.knows.dataio.record.NaturalValue;
 import be.ugent.idlab.knows.dataio.record.Record;
 import be.ugent.idlab.knows.dataio.record.RecordValue;
 import be.ugent.idlab.knows.dataio.utils.NAMESPACES;
+import com.jayway.jsonpath.Configuration;
+import com.jayway.jsonpath.Option;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -83,6 +89,133 @@ public class JSONRecordTest {
             Record result = it.next();
             RecordValue value = result.get("joske");
             assertTrue(value.isNotFound());
+        }
+    }
+
+    private static final String DOCUMENT = """
+            {"people": [
+              {"name": "Venus", "Country Code": "BE", "age": 21, "height": 1.75, "student": true,
+               "nick": null, "pets": ["cat", null, "dog"], "address": {"city": "Ghent"}},
+              {"name": "Mars", "age": 30, "pets": []}
+            ]}""";
+
+    private static Record firstPerson() throws Exception {
+        try (SourceIterator it = new JSONSourceIterator(new VirtualAccess(DOCUMENT.getBytes(StandardCharsets.UTF_8)), "$.people[*]")) {
+            return it.next();
+        }
+    }
+
+    private static NaturalValue xsd(String lexicalForm, String datatype) {
+        return new NaturalValue(lexicalForm, NAMESPACES.XSD + datatype);
+    }
+
+    @Test
+    public void testGetValuesDefinitePath() throws Exception {
+        Record person = firstPerson();
+        assertEquals(List.of(xsd("Venus", "string")), person.getValues("name"));
+        assertEquals(List.of(xsd("Venus", "string")), person.getValues("$.name"));
+        assertEquals(List.of(xsd("21", "integer")), person.getValues("age"));
+        assertEquals(List.of(xsd("1.75", "double")), person.getValues("height"));
+        assertEquals(List.of(xsd("true", "boolean")), person.getValues("student"));
+        assertEquals(List.of(xsd("Ghent", "string")), person.getValues("address.city"));
+    }
+
+    @Test
+    public void testGetValuesIndefinitePath() throws Exception {
+        Record person = firstPerson();
+        assertEquals(List.of(xsd("cat", "string"), xsd("dog", "string")), person.getValues("pets[*]"));
+        assertEquals(List.of(), person.getValues("unknown[*]"));
+    }
+
+    @Test
+    public void testGetValuesArrayAndObjectResult() throws Exception {
+        Record person = firstPerson();
+        List<NaturalValue> pets = person.getValues("pets");
+        assertEquals(List.of(NaturalValue.noLexicalForm()), pets);
+        assertFalse(pets.get(0).hasLexicalForm());
+        assertEquals(List.of(NaturalValue.noLexicalForm()), person.getValues("address"));
+    }
+
+    @Test
+    public void testGetValuesNullAndMissing() throws Exception {
+        Record person = firstPerson();
+        assertEquals(List.of(), person.getValues("nick"));
+        assertEquals(List.of(), person.getValues("joske"));
+    }
+
+    @Test
+    public void testGetValuesInvalidPath() throws Exception {
+        Record person = firstPerson();
+        InvalidReferenceException e = assertThrows(InvalidReferenceException.class, () -> person.getValues("$.pets[?(@"));
+        assertTrue(e.getMessage().contains("$.pets[?(@"));
+    }
+
+    @Test
+    public void testGetValuesSpace() throws Exception {
+        Record person = firstPerson();
+        assertEquals(List.of(xsd("BE", "string")), person.getValues("Country Code"));
+        assertEquals(List.of(xsd("BE", "string")), person.getValues("$['Country Code']"));
+    }
+
+    @Test
+    public void testGetBracketedRootReferenceWithSpace() throws Exception {
+        RecordValue value = firstPerson().get("$['Country Code']");
+        assertTrue(value.isOk());
+        assertEquals("BE", value.getValue());
+    }
+
+    @Test
+    public void testGetValuesIgnoresGlobalDefaults() throws Exception {
+        Record person = firstPerson();
+        try {
+            Configuration.setDefaults(new Configuration.Defaults() {
+                private final Configuration configuration = Configuration.builder().options(Option.ALWAYS_RETURN_LIST).build();
+
+                @Override
+                public com.jayway.jsonpath.spi.json.JsonProvider jsonProvider() {
+                    return configuration.jsonProvider();
+                }
+
+                @Override
+                public java.util.Set<Option> options() {
+                    return configuration.getOptions();
+                }
+
+                @Override
+                public com.jayway.jsonpath.spi.mapper.MappingProvider mappingProvider() {
+                    return configuration.mappingProvider();
+                }
+            });
+            assertEquals(List.of(xsd("Venus", "string")), person.getValues("name"));
+            assertEquals(List.of(NaturalValue.noLexicalForm()), person.getValues("pets"));
+        } finally {
+            Configuration.setDefaults(null);
+        }
+    }
+
+    @Test
+    public void testUTF16File() throws Exception {
+        try (SourceIterator it = new JSONSourceIterator(new LocalFileAccess("utf16.json", "src/test/resources/json", NAMESPACES.XSD + "string", StandardCharsets.UTF_16), "$")) {
+            assertEquals(List.of(xsd("Zoë €", "string")), it.next().getValues("name"));
+        }
+    }
+
+    @Test
+    public void testUTF16Message() throws Exception {
+        byte[] message = "{\"name\": \"Zoë\"}".getBytes(StandardCharsets.UTF_16LE);
+        try (SourceIterator it = new JSONSourceIterator(VirtualAccess.of(message, StandardCharsets.UTF_16LE), "$")) {
+            assertEquals(List.of(xsd("Zoë", "string")), it.next().getValues("name"));
+        }
+    }
+
+    @Test
+    public void testGetValuesFunctions() throws Exception {
+        try (SourceIterator it = new JSONSourceIterator(new VirtualAccess(DOCUMENT.getBytes(StandardCharsets.UTF_8)), "$.people[*]")) {
+            Record venus = it.next();
+            assertEquals(List.of(xsd("3", "integer")), venus.getValues("$.pets.length()"));
+            assertEquals(1, venus.getValues("$..pets.length()").size());
+            Record mars = it.next();
+            assertThrows(InvalidReferenceException.class, () -> mars.getValues("$.pets.min()"));
         }
     }
 }

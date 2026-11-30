@@ -2,11 +2,15 @@ package be.ugent.idlab.knows.dataio.records;
 
 import be.ugent.idlab.knows.dataio.access.LocalFileAccess;
 import be.ugent.idlab.knows.dataio.iterators.CSVSourceIterator;
+import be.ugent.idlab.knows.dataio.record.CSVRecord;
+import be.ugent.idlab.knows.dataio.record.NaturalValue;
 import be.ugent.idlab.knows.dataio.record.Record;
 import be.ugent.idlab.knows.dataio.record.RecordValue;
+import be.ugent.idlab.knows.dataio.utils.NAMESPACES;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
@@ -64,4 +68,13 @@ public class CSVRecordTest {
         }
     }
 
+    @Test
+    public void testGetValues() {
+        Record record = new CSVRecord(new String[]{"ID", "Name", "Age"}, new String[]{"10", "Venus", null},
+                Map.of("ID", NAMESPACES.INTEGER));
+        assertEquals(List.of(new NaturalValue("10", NAMESPACES.INTEGER)), record.getValues("ID"));
+        assertEquals(List.of(new NaturalValue("Venus", NAMESPACES.STRING)), record.getValues("Name"));
+        assertEquals(List.of(), record.getValues("Age"));
+        assertEquals(List.of(), record.getValues("Unknown"));
+    }
 }

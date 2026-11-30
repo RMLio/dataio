@@ -1,18 +1,26 @@
 package be.ugent.idlab.knows.dataio.record;
 
+import be.ugent.idlab.knows.dataio.exceptions.InvalidReferenceException;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ValueNode;
+import com.jayway.jsonpath.Configuration;
+import com.jayway.jsonpath.InvalidPathException;
 import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.JsonPathException;
 import com.jayway.jsonpath.PathNotFoundException;
+import com.jayway.jsonpath.spi.json.JsonSmartJsonProvider;
+import com.jayway.jsonpath.spi.mapper.JsonSmartMappingProvider;
 import org.jsfr.json.compiler.JsonPathCompiler;
 import org.jsfr.json.path.PathOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,6 +29,13 @@ import java.util.regex.Pattern;
  * Every source corresponds with a JSON object in a data source.
  */
 public class JSONRecord extends Record {
+
+    // getValues uses a configuration of its own, so that JsonPath's global defaults do not apply
+    private static final Configuration CONFIGURATION = Configuration.builder()
+            .jsonProvider(new JsonSmartJsonProvider())
+            .mappingProvider(new JsonSmartMappingProvider())
+            .build();
+    private static final Map<String, JsonPath> PATHS = new ConcurrentHashMap<>();
 
     private final Object document; // JSON object
     private final String tag; // the iterator used to obtain this.document
@@ -84,18 +99,7 @@ public class JSONRecord extends Record {
             }
         }
 
-        if (reference.startsWith("\"") && reference.endsWith("\"")) {
-            reference = reference.substring(1, reference.length() - 1);
-        }
-
-        // a reference that is already a bracket expression, like ["key 2"], is not quoted again
-        if (!reference.startsWith("[") && reference.contains(" ")) {
-            reference = String.format("['%s']", reference);
-        }
-
-        if (!reference.contains("$")) {
-            reference = reference.startsWith(".") ? String.format("$%s", reference) : String.format("$.%s", reference);
-        }
+        reference = normalize(reference);
 
         try {
             Object result = JsonPath.read(this.document, reference);
@@ -113,6 +117,77 @@ public class JSONRecord extends Record {
             logger.warn(message, e);
             return RecordValue.error(message);
         }
+    }
+
+    /**
+     * Gives the elements of the JSONPath reference's result on this record's document:
+     * the one result of a definite path (an array or object result has no lexical form),
+     * or each element of an indefinite path's result list
+     * (one value when the path ends in a function, such as {@code length()}).
+     * The reference is normalized as in {@link #get(String)}.
+     * A missing path gives the empty list.
+     *
+     * @param reference the JSONPath reference to evaluate
+     * @return the elements of the reference's result
+     * @throws InvalidReferenceException when the reference is no valid JSONPath,
+     *                                   or its function fails on this document
+     */
+    @Override
+    public List<NaturalValue> getValues(String reference) {
+        if (reference.startsWith("\\_")) {
+            return super.getValues(reference);
+        }
+        Object root = this.document;
+        if (root instanceof ValueNode node) {
+            // an iterator that matched a single value gives that value as the document
+            root = node.isNull() ? null
+                    : node.isNumber() ? node.numberValue()
+                    : node.isBoolean() ? (Object) node.booleanValue()
+                    : node.asText();
+        }
+        if (root == null) {
+            return List.of();
+        }
+        String normalized = reference.trim().equals("@") ? "$" : normalize(reference);
+        Object result;
+        JsonPath path;
+        try {
+            path = PATHS.computeIfAbsent(normalized, JsonPath::compile);
+            result = path.read(root, CONFIGURATION);
+        } catch (PathNotFoundException e) {
+            return List.of();
+        } catch (JsonPathException e) {
+            // an invalid path, or a function that fails on this document, such as min() on an empty array
+            throw new InvalidReferenceException(reference, e);
+        }
+        // an indefinite path ending in a function, such as $..pets.length(), gives one value
+        List<?> elements = !path.isDefinite() && result instanceof List<?> list ? list : Collections.singletonList(result);
+        List<NaturalValue> values = new ArrayList<>(elements.size());
+        for (Object element : elements) {
+            if (element != null) {
+                values.add(NaturalValue.of(element));
+            }
+        }
+        return values;
+    }
+
+    /**
+     * Normalizes a JSONPath reference:
+     * surrounding double quotes are stripped,
+     * a reference containing a space is bracketed unless it starts with {@code $} or {@code [},
+     * and a reference without {@code $} is prefixed with {@code $} or {@code $.}.
+     */
+    private static String normalize(String reference) {
+        if (reference.startsWith("\"") && reference.endsWith("\"")) {
+            reference = reference.substring(1, reference.length() - 1);
+        }
+        if (!reference.startsWith("$") && !reference.startsWith("[") && reference.contains(" ")) {
+            reference = String.format("['%s']", reference);
+        }
+        if (!reference.contains("$")) {
+            reference = reference.startsWith(".") ? String.format("$%s", reference) : String.format("$.%s", reference);
+        }
+        return reference;
     }
 
     private RecordValue processMagicProperty(String reference) {

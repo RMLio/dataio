@@ -68,7 +68,7 @@ General:
         # stream
         CSVStreamTest, CSVWStreamTest, ExcelStreamTest, JSONStreamTest, XMLStreamTest, ODSStreamTest,
         # general access
-        DatabaseTest$$PostgreSQLTest, DatabaseTest$$MSSQLTest, DatabaseTest$$MySQLTestcase, DatabaseTest$$OracleTestcase, LocalAccessTest, SPARQLTest, WoTTest, HTTPRequestTest$$*,
+        DatabaseTest$$PostgreSQLTest, DatabaseTest$$MSSQLTest, DatabaseTest$$MySQLTestcase, DatabaseTest$$OracleTestcase, KafkaMessageAccessTest, LocalAccessTest, RemoteFileAccessTest, FileStreamsTest, SPARQLTest, WoTTest, HTTPRequestTest$$*,
         # Flow
         CSVObservableTest, CSVWObservableTest, ExcelObservableTest, JSONObservableTest, ODSObservableTest, XMLObservableTest,
         # Serializability

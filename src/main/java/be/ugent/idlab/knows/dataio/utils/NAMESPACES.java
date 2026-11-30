@@ -34,6 +34,7 @@ public class NAMESPACES {
     public static final String TREE = "https://w3id.org/tree#";
 
     // Datatype definitions
+    public final static String STRING = "http://www.w3.org/2001/XMLSchema#string";
     public final static String DOUBLE = "http://www.w3.org/2001/XMLSchema#double";
     public final static String VARBINARY = "http://www.w3.org/2001/XMLSchema#hexBinary";
     public final static String DECIMAL = "http://www.w3.org/2001/XMLSchema#decimal";

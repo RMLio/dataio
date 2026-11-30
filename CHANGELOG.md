@@ -7,9 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+- `Record.getValues(String)` gives the elements of a reference's result as `NaturalValue`s, each a lexical form with its XSD datatype; `JSONRecord` evaluates the JSONPath with a configuration of its own, so that JsonPath's global defaults do not apply.
+- `RemoteFileAccess(location, contentType, encoding, compression)` reads a remote file in another encoding or compressed; `VirtualAccess.of(bytes, encoding)` gives bytes in another encoding, such as a message, in UTF-8.
+- Unbounded message sources: `MessageAccess` gives a `MessageStream` of messages, each a document of its own, with `KafkaMessageAccess` for a Kafka topic and `WebSocketMessageAccess` for a WebSocket.
+
 ### Changed
-- Maven Central deployments are named after the artifact and its version, such as `dataio 2.4.3`.
-- HANDBOOK: the agent request contract follows the software-handbook contract of 2026-11-18.
+- Added a dependency on kafka-clients 4.4.0 for `KafkaMessageAccess`, and on Testcontainers' Kafka module for its test; Testcontainers is 1.21.4, which also reaches Docker Engine 29.
+- Maven Central deployments are named after the artifact and its version, such as `dataio 2.5.0`.
+- HANDBOOK: the agent request contract follows the software-handbook contract of 2026-11-30.
+- `LocalAccessTest` runs on JUnit 5, so it runs at all; its Windows cases compare the file with the access's content as they are, and it holds its own helpers (`LocalAccessTestCore` is removed).
+- `CSVWIteratorTest` reads the UTF-16BE file with either the configuration or the access decoding it, and `TestCore` finds its resource files also on Windows.
+- Shell scripts keep LF line endings (`.gitattributes`).
+
+### Fixed
+- `LocalFileAccess` gives a file in another encoding than UTF-8, such as UTF-16, in UTF-8; a CSV file's encoding goes to either the access or the CSVW configuration, which decodes the access's stream.
+- A JSONPath reference that starts with `$` or `[` and contains a space, such as `$['Country Code']`, is kept as is.
+- A remote file is read through its redirects, also from http to https, such as a w3id.org IRI's; a redirect to another scheme or from https to http is refused, and the request headers go to the original host only.
 
 ## [2.4.2] - 2026-10-12
 

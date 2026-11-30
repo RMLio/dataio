@@ -7,7 +7,9 @@ import be.ugent.idlab.knows.dataio.record.RecordValue;
 import org.apache.commons.lang3.SerializationUtils;
 
 import java.io.Serializable;
+import java.net.URISyntaxException;
 import java.nio.charset.Charset;
+import java.nio.file.Path;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -147,7 +149,13 @@ public class TestCore {
     }
 
     public Access makeLocalAccess(String inputFile, String base, String type, Charset encoding) {
-        return new LocalFileAccess(getClass().getResource(inputFile).getPath(), base, type, encoding);
+        try {
+            // a file path, also on Windows, where the URL's path starts with "/C:"
+            String path = Path.of(getClass().getResource(inputFile).toURI()).toString();
+            return new LocalFileAccess(path, base, type, encoding);
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException(e);
+        }
     }
 
     /**

@@ -2,8 +2,11 @@ package be.ugent.idlab.knows.dataio.records;
 
 import be.ugent.idlab.knows.dataio.access.LocalFileAccess;
 import be.ugent.idlab.knows.dataio.iterators.XMLSourceIterator;
+import be.ugent.idlab.knows.dataio.exceptions.InvalidReferenceException;
+import be.ugent.idlab.knows.dataio.record.NaturalValue;
 import be.ugent.idlab.knows.dataio.record.Record;
 import be.ugent.idlab.knows.dataio.record.RecordValue;
+import be.ugent.idlab.knows.dataio.utils.NAMESPACES;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -54,4 +57,14 @@ public class XMLRecordTest {
         }
     }
 
+    @Test
+    public void testGetValues() throws Exception {
+        try (XMLSourceIterator it = new XMLSourceIterator(new LocalFileAccess("empty.xml", "src/test/resources/xml"), "/students/student" )) {
+            Record result = it.next();
+            assertEquals(List.of(new NaturalValue("Venus", NAMESPACES.STRING)), result.getValues("Name"));
+            assertEquals(List.of(), result.getValues("Hobby"));
+            assertEquals(List.of(), result.getValues("Unknown"));
+            assertThrows(InvalidReferenceException.class, () -> result.getValues("Name["));
+        }
+    }
 }

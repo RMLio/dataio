@@ -1,10 +1,7 @@
 package be.ugent.idlab.knows.dataio.access;
 
 import be.ugent.idlab.knows.dataio.compression.Compression;
-import be.ugent.idlab.knows.dataio.cores.LocalAccessTestCore;
-import org.apache.commons.lang3.SystemUtils;
-import org.junit.Assume;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 
@@ -15,14 +12,28 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class LocalAccessTest extends LocalAccessTestCore {
+public class LocalAccessTest {
+
+    /** The content of an access, which gives it in UTF-8. */
+    private static String getInput(Access access) {
+        try (var in = access.getInputStream()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static String getInput(Path path, Charset encoding) throws IOException {
+        return Files.readString(path, encoding);
+    }
 
     @Test
     public void relativePath() throws IOException {
@@ -68,11 +79,10 @@ public class LocalAccessTest extends LocalAccessTestCore {
     @EnabledOnOs(OS.WINDOWS)
     @Test
     public void accessFileRelative_csv_0000_windows() throws Exception {
-        Assume.assumeTrue(SystemUtils.IS_OS_WINDOWS);
         String relative = "src\\test\\resources\\csv\\0000.csv";
         Access access = new LocalFileAccess("", relative, "csv", StandardCharsets.UTF_8);
         try {
-            assertEquals(readWithUTF8(Path.of(relative)), getResultUTF8(access, StandardCharsets.UTF_8));
+            assertEquals(getInput(Path.of(relative), StandardCharsets.UTF_8), getInput(access));
         } catch (FileNotFoundException e) {
             throw new FileNotFoundException(e.getMessage());
         }
@@ -81,12 +91,11 @@ public class LocalAccessTest extends LocalAccessTestCore {
     @EnabledOnOs(OS.WINDOWS)
     @Test
     public void accessFileRelative_csv_0001_windows() throws Exception {
-        Assume.assumeTrue(SystemUtils.IS_OS_WINDOWS);
         String relative = "src\\test\\resources\\csv\\0001.csv";
 
         Access access = new LocalFileAccess("", relative, "csv", StandardCharsets.UTF_8);
         try {
-            assertEquals(readWithUTF8(Path.of(relative)), getResultUTF8(access, StandardCharsets.UTF_8));
+            assertEquals(getInput(Path.of(relative), StandardCharsets.UTF_8), getInput(access));
         } catch (FileNotFoundException e) {
             throw new FileNotFoundException(e.getMessage());
         }

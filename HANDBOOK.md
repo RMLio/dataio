@@ -42,7 +42,7 @@ Where things live:
 
 ## Agent request contract (for AI agents/LLMs)
 
-<!-- software-handbook contract: 2026-11-18 -->
+<!-- software-handbook contract: 2026-11-30 -->
 
 Every implementation request handled by an AI agent/LLM follows these constraints:
 
@@ -62,7 +62,7 @@ Every implementation request handled by an AI agent/LLM follows these constraint
 - Update existing tests (code or fixtures) in the same patch when the change requires it, and list each update with its reason in the hand-over. Never weaken a test only to make it pass.
 - Update `CHANGELOG.md` for every change when the project keeps one, internal ones included (tests, CI, refactoring, removed code): keep `## Unreleased` a short summary of what changed since the last release. A feature that is new since the last release is one Added line, which later fixes update instead of getting lines of their own. Each line covers one concern; changes of the same concern share a line (such as editorial changes, or updated dependency versions). A line states what is true now, without the old behavior; a fix that only removes a divergence that should not have existed (one part behaving unlike the rest) gets a few words in the line of its concern at most.
 - Before handing over, review the patch as the maintainer would (correctness, leaner code and docs, changelog) and fix what you find, so the maintainer's review is the last round.
-- Before a release, review everything changed since the previous release (the code for correctness, the documentation and changelog for accuracy and brevity), check the dependencies (undeclared, outdated, vulnerable), and list the open items that change the released artifact, so they ship in this release.
+- Before a release, review everything changed since the previous release (the code for correctness, the documentation and changelog for accuracy and brevity), check the dependencies (undeclared, outdated, vulnerable, unreleased), and list the open items that change the released artifact, so they ship in this release.
 - Hand over in one short message: what is ready (with a commit message), what needs the maintainer's judgement (each non-obvious removal or changed test, with its evidence), what was verified (commands and results), and the maintainer's next actions in order. Details belong in the changelog and docs.
 - Check whether `README.md` needs updates for user-visible behavior or workflow changes, and update it when needed.
 - Write documentation (this handbook, READMEs, `TODO.md`, `CHANGELOG.md`, code comments) as plain positive statements: say what is true and leave out the contrast ("X, not Y"). Keep a negative only when it is the point itself, such as a prohibition, a warning, or a known limitation. Break the lines of code comments and Markdown at sentence and clause boundaries; a line is as long as its clause.
@@ -77,17 +77,50 @@ All source is under `be.ugent.idlab.knows.dataio`. The data path is
 
 | Package | Role |
 | --- | --- |
-| `access` | `Access` (serializable): opens a source and returns an `InputStream`, plus datatypes and content type. Implementations: `LocalFileAccess`, `RemoteFileAccess`, `HTTPRequestAccess`, `RDBAccess` (with `DatabaseType`), `SPARQLEndpointAccess`, `SPARQLLocalFileAccess`, `WoTAccess`, `WebSocketAccess`, `VirtualAccess`. `COMPRESSION` lists supported compressions. |
+| `access` | `Access` (serializable): opens a source and returns an `InputStream`, plus datatypes and content type. Implementations: `LocalFileAccess`, `RemoteFileAccess`, `HTTPRequestAccess`, `RDBAccess` (with `DatabaseType`), `SPARQLEndpointAccess`, `SPARQLLocalFileAccess`, `WoTAccess`, `WebSocketAccess`, `VirtualAccess`. `COMPRESSION` lists supported compressions. `MessageAccess` opens an unbounded source as a `MessageStream` of messages: `KafkaMessageAccess`, `WebSocketMessageAccess`. |
 | `compression` | Compression helpers (`Compression`, `Compressor`). |
 | `iterators` | `SourceIterator` (abstract; `Iterator<Record>`, `Serializable`, `AutoCloseable`) and one implementation per format: CSV, CSVW, Excel, HTML, JSON, JSON Lines, ODS, XML. `csvw/` holds the CSVW configuration and its builder; `xpath/` holds the namespace resolver for the XML iterator. |
 | `streams` | `SourceStream` and per-format implementations (CSV, CSVW, Excel, JSON, ODS, XML). |
 | `flow` | `base/SourceObservable` and per-format RxJava observables in `observables/` (CSV, CSVW, Excel, JSON, ODS, XML). |
-| `record` | `Record` (value lookup via `get`, datatype via `getDataType`), `RecordValue`, and one record class per format. |
+| `record` | `Record` (value lookup via `get`, datatype via `getDataType`, elements with their natural datatype via `getValues`), `RecordValue`, `NaturalValue`, and one record class per format. |
 | `export` | `Export` and `FileExport`. |
-| `exceptions` | CSV header/row validation exceptions. |
+| `exceptions` | CSV header/row validation exceptions and `InvalidReferenceException`. |
 | `utils` | `Utils`, `NAMESPACES`, `NewCSVNullInjector`. |
 
 Iterators, streams and observables are serializable; the `serializability` tests guard this.
+
+Format iterators read UTF-8, so `LocalFileAccess` and `RemoteFileAccess` give their content in UTF-8:
+the package-private `FileStreams` decompresses, strips the byte order mark
+and, for another encoding, decodes and re-encodes the stream as it is read.
+It closes the opened stream when that setup fails.
+This encoding is for text formats:
+an XML document declares its own encoding, and Excel and ODS files are binary,
+so their callers give UTF-8, the default.
+An access gives its stream as it decodes it,
+and `CSVWSourceIterator` decodes that stream with its configuration's encoding.
+A caller gives a CSV file's encoding to one of them:
+to the CSVW configuration with a UTF-8 access, or to the access with a UTF-8 configuration.
+
+Unbounded sources have an interface of their own, `MessageAccess`.
+An `Access` gives one `InputStream`, which a format iterator reads to its end,
+so it fits bounded sources only.
+A Kafka topic or WebSocket never ends, and each of its messages is a complete document:
+a `MessageStream` gives the messages one by one,
+and the consumer parses each with a format iterator over a `VirtualAccess`.
+A `KafkaConsumer` belongs to one thread,
+so closing a `KafkaMessageAccess` stream from another thread only wakes the waiting poll,
+and the thread in `next()` closes the consumer.
+
+`Record.getValues` gives a reference's result elements with their natural datatypes,
+so consumers need no format-specific evaluation.
+Its default implementation is based on `get` and `getDataType`;
+the XML, CSV, Excel and ODS records use it,
+so an XML node with an empty string value is left out, as in `get`.
+Datatypes from `RDBAccess`, Excel and ODS are full XSD IRIs.
+`JSONRecord` overrides it, because `get` gives no list for an indefinite path
+and follows JsonPath's global `Configuration.defaults`:
+it evaluates the reference with a JsonSmart configuration of its own, without options,
+and caches the compiled paths.
 
 `SourceIterator.reset(Access)` points an existing iterator at another source so that
 expensive setup (parser, compiled expression) is reused. The XML, JSON and CSVW iterators
@@ -104,8 +137,9 @@ and belongs to a single thread. The README documents the measured gains.
 - Surefire's default excludes are replaced by an empty exclude so that JUnit 5 `@Nested`
   classes run.
 - Tests that need Docker (Testcontainers): `DatabaseTest` (PostgreSQL, MSSQL, MySQL, Oracle
-  containers) and `HTTPRequestTest$SolidTests` (Community Solid Server image). Other servers
-  run in-process: Fuseki for `SPARQLTest`, the JDK `HttpServer` for `WoTTest` and
+  containers), `HTTPRequestTest$SolidTests` (Community Solid Server image)
+  and `KafkaMessageAccessTest` (Apache Kafka image; skipped without Docker).
+  Other servers run in-process: Fuseki for `SPARQLTest`, the JDK `HttpServer` for `WoTTest` and
   `HTTPRequestTest`, and a Java-WebSocket server for `WebSocketAccessTest`.
 - SpotBugs is the linter: `spotbugs-maven-plugin` 4.10.3.0
   with SpotBugs 4.10.3 is declared under `<pluginManagement>` in `pom.xml`. It is bound to no
@@ -132,7 +166,7 @@ outside the matrix.
 - Test classes mirror the main packages: `access`, `iterator`, `stream`, `flow`, `records`,
   `export`, `serializability`, `utils`.
 - `cores/` holds shared base classes: `TestCore` (shared evaluators such as `evaluate_0000`,
-  record comparison, local access creation, serialization simulation), `LocalAccessTestCore`,
+  record comparison, local access creation, serialization simulation),
   `StreamTestCore` and `ObservableTestCore`. Per-format tests reuse these evaluators so that
   iterator, stream and observable tests check the same expectations against the same inputs.
 - `src/test/resources/` groups inputs per format (`csv`, `csvw`, `excel`, `ods`, `html`,

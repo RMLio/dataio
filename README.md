@@ -32,12 +32,46 @@ Run the following command:
 Interfaces which allows to open a file (remote, database, SPARQL or WoT) and get the corresponding input stream.
 
 #### Functions
-getInputStream: opens the file and returns an inputstream
+getInputStream: opens the file and returns an inputstream.
+A local or remote file access gives the file's content in UTF-8:
+decompressed, without byte order mark, and transcoded from the encoding it is given.
+The encoding is for text formats:
+an XML document declares its own encoding, and Excel and ODS files are binary, so keep UTF-8 (the default) for them.
+A CSV file's encoding goes to either the access or the CSVW configuration, which decodes the access's stream.
+A remote file access follows redirects to http(s) URLs, except from https to http,
+and sends its headers to the original host only.
+For bytes in another encoding, such as a message, `VirtualAccess.of(bytes, encoding)` does the same.
 
 getDataTypes: This method returns a map of datatypes.
 References to values are mapped to their datatypes, if available.
 
 getContentType: gives the content type of the access object.
+
+### MessageAccess
+Interface for unbounded sources, where each message is a document of its own.
+`open()` connects and gives a `MessageStream`, whose `next()` waits for the next message and gives its bytes,
+or null once the source has ended.
+Parse each message with a format iterator, and close the stream to release the connection;
+another thread may close it to stop a waiting `next()`.
+
+```java
+MessageAccess access = new KafkaMessageAccess("localhost:9092", "people", null, Map.of());
+try (MessageStream stream = access.open()) {
+    byte[] message;
+    while ((message = stream.next()) != null) {
+        try (SourceIterator records = new JSONSourceIterator(new VirtualAccess(message), "$.people[*]")) {
+            // ... read the message's records ...
+        }
+    }
+}
+```
+
+| Implementation | Messages |
+| --- | --- |
+| `KafkaMessageAccess(bootstrapServers, topic, groupId, properties)` | the values of the topic's records, in partition order; tombstones are skipped. A null `groupId` gives a random consumer group. A group without committed offsets reads the topic from its earliest offset, so messages published before the consumer starts are read too. `properties` are extra consumer properties, which override these defaults. The stream does not end by itself. |
+| `WebSocketMessageAccess(uri, headers)` | each complete text message (as UTF-8) or binary message. The stream ends when the server closes the connection; after a connection error, `next()` throws it as an `IOException` once the received messages are read. |
+
+`WebSocketAccess` instead collects the messages of a time window into one `InputStream`.
 
 ### SourceIterator
 Interface which is an implementation of an Iterator<Record>, which overrides the remove and forEachRemaining as these function are trivial for each implementation.
@@ -91,6 +125,16 @@ Interface which generalizes the access to data
 get(String value); returns a list of objects associated to the given string value.
 
 getDataType(String value) returns the IRI of the datatype of a reference in the record
+
+getValues(String reference) returns the elements of a reference's result, in result order, as `NaturalValue`s:
+a lexical form with the full IRI of its XSD datatype, such as `http://www.w3.org/2001/XMLSchema#integer`.
+A JSONPath reference gives the one result of a definite path, or each element of an indefinite path's result.
+A JSON object or array has no lexical form (`hasLexicalForm()` is false).
+Null elements are left out, a reference without result gives the empty list,
+and an invalid reference throws an `InvalidReferenceException`.
+The datatype is the record's `getDataType` when it gives one,
+such as an RDB column's datatype (`INT` gives `xsd:integer`),
+and otherwise follows from the value: `xsd:string`, `xsd:integer`, `xsd:double` or `xsd:boolean`.
 
 ## Magic properties
 

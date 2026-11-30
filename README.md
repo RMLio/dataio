@@ -150,7 +150,7 @@ try (RDFExport out = new RDFExport(new FileExport("dump.nq.gz", Compression.GZip
 }
 ```
 
-N-Triples and N-Quads are written as the quads come;
+N-Triples and N-Quads are written as the quads come (`RDFExport.streams`), and `flush()` writes them out;
 every other serialization collects the quads and writes them on `close()`.
 A serialization without graphs, such as Turtle, throws an `IllegalArgumentException` for a quad in a named graph.
 

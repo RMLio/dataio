@@ -72,8 +72,14 @@ public class Compressor {
             throw new IOException("No name given for the archive entry. Please construct a Compressor with a non-null compressedFileName parameter.");
         }
         return new ByteArrayOutputStream() {
+            private boolean closed;
+
             @Override
             public void close() throws IOException {
+                if (closed) {
+                    return;
+                }
+                closed = true;
                 try (TarOutputStream tar = new TarOutputStream(archive)) {
                     TarEntry entry = new TarEntry(compressedFileName);
                     entry.setSize(size());

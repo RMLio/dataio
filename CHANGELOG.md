@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `Record.getValues(String)` gives the elements of a reference's result as `NaturalValue`s, each a lexical form with its XSD datatype; `JSONRecord` evaluates the JSONPath with a configuration of its own, so that JsonPath's global defaults do not apply.
 - `RemoteFileAccess(location, contentType, encoding, compression)` reads a remote file in another encoding or compressed; `VirtualAccess.of(bytes, encoding)` gives bytes in another encoding, such as a message, in UTF-8.
-- `RDFExport` writes RDF quads to an `Export` in any Jena serialization and character encoding; a serialization without graphs refuses a quad in a named graph.
-- `FileExport` writes tar, tar.gz and tar.xz archives, and names the entry of an archive after the file when no name is given, so `dump.nq.zip` holds `dump.nq`.
+- `RDFExport` writes RDF quads to an `Export` in any Jena serialization and character encoding, and flushes what N-Triples and N-Quads have written; a serialization without graphs refuses a quad in a named graph.
+- `FileExport` writes tar, tar.gz and tar.xz archives, closed once however often `close()` is called, and names the entry of an archive after the file when no name is given, so `dump.nq.zip` holds `dump.nq`.
 - Unbounded message sources: `MessageAccess` gives a `MessageStream` of messages, each a document of its own, with `KafkaMessageAccess` for a Kafka topic and `WebSocketMessageAccess` for a WebSocket.
 
 ### Changed

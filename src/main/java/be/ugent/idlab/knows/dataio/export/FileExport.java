@@ -36,7 +36,7 @@ public class FileExport implements Export {
      * @param compression           The type of compression to apply.
      */
     public FileExport(String filePath, Compression compression) {
-        this(filePath, compression, entryName(filePath));
+        this(filePath, compression, archives(compression) ? entryName(filePath) : null);
     }
 
     /**
@@ -49,6 +49,11 @@ public class FileExport implements Export {
         this.filePath = filePath;
         this.compression = compression;
         this.compressedFileName = compressedFileName;
+    }
+
+    private static boolean archives(Compression compression) {
+        return compression == Compression.Zip || compression == Compression.Tar
+                || compression == Compression.TarGZ || compression == Compression.TarXZ;
     }
 
     private static String entryName(String filePath) {

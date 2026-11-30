@@ -92,6 +92,17 @@ public class ExportTest {
         }
 
         @Test
+        public void aTarIsWrittenOnceThoughClosedTwice(@TempDir Path dir) throws Exception {
+            Path tar = dir.resolve("dump.nq.tar.gz");
+            OutputStream out = new FileExport(tar.toString(), Compression.TarGZ).getOutputStream();
+            out.write(contents.getBytes());
+            out.close();
+            out.close();
+            Access access = new LocalFileAccess(tar.toString(), "", "tar.gz", Charset.defaultCharset(), Compression.TarGZ);
+            assertEquals(contents, new String(access.getInputStream().readAllBytes()));
+        }
+
+        @Test
         public void testXZ() throws Exception {
             FileExport export = new FileExport(file, Compression.XZ);
             OutputStream out = export.getOutputStream();

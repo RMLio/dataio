@@ -11,6 +11,7 @@ import org.apache.jena.sparql.core.DatasetGraphFactory;
 import org.apache.jena.sparql.core.Quad;
 
 import java.io.BufferedWriter;
+import java.io.Flushable;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
@@ -25,7 +26,7 @@ import java.nio.charset.StandardCharsets;
  * A serialization without graphs refuses a quad in a named graph,
  * since writing its triple would drop the graph.
  */
-public final class RDFExport implements AutoCloseable {
+public final class RDFExport implements AutoCloseable, Flushable {
 
     private final Lang serialization;
     private final Writer out;
@@ -42,7 +43,7 @@ public final class RDFExport implements AutoCloseable {
     public RDFExport(Export export, Lang serialization, Charset encoding) throws Exception {
         this.serialization = serialization;
         this.out = new BufferedWriter(new OutputStreamWriter(export.getOutputStream(), encoding));
-        if (serialization.equals(Lang.NTRIPLES) || serialization.equals(Lang.NQUADS)) {
+        if (streams(serialization)) {
             this.lines = StreamRDFLib.writer(out);
             this.lines.start();
             this.collected = null;
@@ -50,6 +51,17 @@ public final class RDFExport implements AutoCloseable {
             this.lines = null;
             this.collected = DatasetGraphFactory.create();
         }
+    }
+
+    /** Whether a serialization is written as the quads come: N-Triples and N-Quads. */
+    public static boolean streams(Lang serialization) {
+        return serialization.equals(Lang.NTRIPLES) || serialization.equals(Lang.NQUADS);
+    }
+
+    /** Writes the quads so far to the export, for a serialization written as the quads come. */
+    @Override
+    public void flush() throws IOException {
+        out.flush();
     }
 
     /**

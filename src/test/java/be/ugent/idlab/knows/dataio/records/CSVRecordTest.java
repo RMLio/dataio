@@ -77,4 +77,11 @@ public class CSVRecordTest {
         assertEquals(List.of(), record.getValues("Age"));
         assertEquals(List.of(), record.getValues("Unknown"));
     }
+
+    @Test
+    public void testIterateGivesValuesWithoutNodes() {
+        Record record = new CSVRecord(new String[]{"ID"}, new String[]{"10"}, Map.of("ID", NAMESPACES.INTEGER));
+        assertEquals(List.of(new Record.Result(new NaturalValue("10", NAMESPACES.INTEGER), null)),
+                record.iterate("ID"));
+    }
 }

@@ -121,6 +121,9 @@ Datatypes from `RDBAccess`, Excel and ODS are full XSD IRIs.
 and follows JsonPath's global `Configuration.defaults`:
 it evaluates the reference with a JsonSmart configuration of its own, without options,
 and caches the compiled paths.
+`Record.iterate` evaluates a query as `getValues` does,
+and gives a `JSONRecord` per element or an `XMLRecord` per item as its node;
+an XML item with an empty string value is a result, which `getValues` leaves out, as `get` does.
 
 `SourceIterator.reset(Access)` points an existing iterator at another source so that
 expensive setup (parser, compiled expression) is reused. The XML, JSON and CSVW iterators

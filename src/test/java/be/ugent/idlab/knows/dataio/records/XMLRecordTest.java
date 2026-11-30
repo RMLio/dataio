@@ -67,4 +67,16 @@ public class XMLRecordTest {
             assertThrows(InvalidReferenceException.class, () -> result.getValues("Name["));
         }
     }
+
+    @Test
+    public void testIterate() throws Exception {
+        try (XMLSourceIterator it = new XMLSourceIterator(new LocalFileAccess("empty.xml", "src/test/resources/xml"), "/students" )) {
+            Record students = it.next();
+            List<Record.Result> student = students.iterate("student");
+            assertEquals(1, student.size());
+            assertEquals(List.of(new NaturalValue("Venus", NAMESPACES.STRING)), student.get(0).node().getValues("Name"));
+            assertEquals(List.of(), students.iterate("teacher"));
+            assertThrows(InvalidReferenceException.class, () -> students.iterate("student["));
+        }
+    }
 }

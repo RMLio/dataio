@@ -66,6 +66,34 @@ public abstract class Record {
         return values;
     }
 
+    /**
+     * One result of a query on a record: its value, and the record of its node,
+     * on which further queries are evaluated.
+     *
+     * @param value the result's natural value;
+     *              {@link NaturalValue#noLexicalForm()} for a JSON object or array
+     * @param node  the record of the result's node,
+     *              or null for a value without node, such as a CSV field
+     */
+    public record Result(NaturalValue value, Record node) {
+    }
+
+    /**
+     * Gives the results of a query on this record, in result order,
+     * each with its node where the format has nodes:
+     * the elements of a JSONPath query's result, the items of an XPath query's.
+     * A null result is left out, and a query without result gives the empty list.
+     * <p>
+     * This implementation gives the values of {@link #getValues(String)}, without nodes.
+     *
+     * @param query the query to evaluate
+     * @return the results of the query
+     * @throws InvalidReferenceException when the query cannot be evaluated
+     */
+    public List<Result> iterate(String query) {
+        return getValues(query).stream().map(value -> new Result(value, null)).toList();
+    }
+
     public Map<String, String> getDataTypes() {
         return null;
     }

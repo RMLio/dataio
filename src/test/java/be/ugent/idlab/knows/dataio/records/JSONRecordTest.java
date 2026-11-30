@@ -137,6 +137,20 @@ public class JSONRecordTest {
     }
 
     @Test
+    public void testIterate() throws Exception {
+        Record person = firstPerson();
+        List<Record.Result> pets = person.iterate("pets[*]");
+        assertEquals(List.of(xsd("cat", "string"), xsd("dog", "string")),
+                pets.stream().map(Record.Result::value).toList());
+        assertEquals(List.of(xsd("dog", "string")), pets.get(1).node().getValues("@"));
+        List<Record.Result> address = person.iterate("address");
+        assertEquals(NaturalValue.noLexicalForm(), address.get(0).value());
+        assertEquals(List.of(xsd("Ghent", "string")), address.get(0).node().getValues("city"));
+        assertEquals(List.of(), person.iterate("nick"));
+        assertThrows(InvalidReferenceException.class, () -> person.iterate("$.pets[?(@"));
+    }
+
+    @Test
     public void testGetValuesNullAndMissing() throws Exception {
         Record person = firstPerson();
         assertEquals(List.of(), person.getValues("nick"));

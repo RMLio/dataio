@@ -137,6 +137,38 @@ public class JSONRecord extends Record {
         if (reference.startsWith("\\_")) {
             return super.getValues(reference);
         }
+        List<Object> elements = elements(reference);
+        List<NaturalValue> values = new ArrayList<>(elements.size());
+        for (Object element : elements) {
+            values.add(NaturalValue.of(element));
+        }
+        return values;
+    }
+
+    /**
+     * Gives the results of a JSONPath query on this record's document, as {@link #getValues(String)} evaluates it,
+     * each with the record of its element.
+     *
+     * @param query the JSONPath query to evaluate
+     * @return the results of the query
+     * @throws InvalidReferenceException when the query is no valid JSONPath,
+     *                                   or its function fails on this document
+     */
+    @Override
+    public List<Result> iterate(String query) {
+        if (query.startsWith("\\_")) {
+            return super.iterate(query);
+        }
+        List<Object> elements = elements(query);
+        List<Result> results = new ArrayList<>(elements.size());
+        for (Object element : elements) {
+            results.add(new Result(NaturalValue.of(element), new JSONRecord(element, tag)));
+        }
+        return results;
+    }
+
+    /** The non-null elements of a JSONPath reference's result on this record's document. */
+    private List<Object> elements(String reference) {
         Object root = this.document;
         if (root instanceof ValueNode node) {
             // an iterator that matched a single value gives that value as the document
@@ -162,13 +194,13 @@ public class JSONRecord extends Record {
         }
         // an indefinite path ending in a function, such as $..pets.length(), gives one value
         List<?> elements = !path.isDefinite() && result instanceof List<?> list ? list : Collections.singletonList(result);
-        List<NaturalValue> values = new ArrayList<>(elements.size());
+        List<Object> nonNull = new ArrayList<>(elements.size());
         for (Object element : elements) {
             if (element != null) {
-                values.add(NaturalValue.of(element));
+                nonNull.add(element);
             }
         }
-        return values;
+        return nonNull;
     }
 
     /**

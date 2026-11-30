@@ -1,5 +1,7 @@
 package be.ugent.idlab.knows.dataio.record;
 
+import be.ugent.idlab.knows.dataio.exceptions.InvalidReferenceException;
+import be.ugent.idlab.knows.dataio.utils.NAMESPACES;
 import net.sf.saxon.s9api.SaxonApiException;
 import net.sf.saxon.s9api.XPathCompiler;
 import net.sf.saxon.s9api.XdmItem;
@@ -63,6 +65,30 @@ public class XMLRecord extends Record {
         } catch (SaxonApiException e1) {
             return RecordValue.error(e1.getMessage());
         }
+    }
+
+    /**
+     * Gives the items of an XPath query's result on this record's item, in document order,
+     * each with its string value as an xsd:string and its own record.
+     *
+     * @param query the XPath query to evaluate
+     * @return the results of the query
+     * @throws InvalidReferenceException when the query cannot be evaluated
+     */
+    @Override
+    public List<Result> iterate(String query) {
+        XdmValue result;
+        try {
+            result = compiler.evaluate(query, item);
+        } catch (SaxonApiException e) {
+            throw new InvalidReferenceException(query, e);
+        }
+        List<Result> results = new ArrayList<>(result.size());
+        for (XdmItem element : result) {
+            results.add(new Result(new NaturalValue(element.getStringValue(), NAMESPACES.STRING),
+                    new XMLRecord(element, compiler, index)));
+        }
+        return results;
     }
 
     @Override

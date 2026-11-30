@@ -3,17 +3,28 @@ package be.ugent.idlab.knows.dataio.export;
 import be.ugent.idlab.knows.dataio.access.Access;
 import be.ugent.idlab.knows.dataio.access.LocalFileAccess;
 import be.ugent.idlab.knows.dataio.compression.Compression;
-import org.apache.tools.tar.TarOutputStream;
+import org.apache.jena.graph.NodeFactory;
+import org.apache.jena.riot.Lang;
+import org.apache.jena.riot.RDFParser;
+import org.apache.jena.sparql.core.DatasetGraph;
+import org.apache.jena.sparql.core.DatasetGraphFactory;
+import org.apache.jena.sparql.core.Quad;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.io.OutputStream;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ExportTest {
 
@@ -70,6 +81,17 @@ public class ExportTest {
         }
 
         @Test
+        public void anArchiveEntryIsNamedAfterTheFile(@TempDir Path dir) throws Exception {
+            Path zip = dir.resolve("dump.nq.zip");
+            try (OutputStream out = new FileExport(zip.toString(), Compression.Zip).getOutputStream()) {
+                out.write(contents.getBytes());
+            }
+            try (ZipInputStream entries = new ZipInputStream(Files.newInputStream(zip))) {
+                assertEquals("dump.nq", entries.getNextEntry().getName());
+            }
+        }
+
+        @Test
         public void testXZ() throws Exception {
             FileExport export = new FileExport(file, Compression.XZ);
             OutputStream out = export.getOutputStream();
@@ -82,7 +104,6 @@ public class ExportTest {
             assertEquals(contents, actual);
         }
 
-        @Disabled("Needs proper implementation")
         @Test
         public void testTar() throws Exception {
             FileExport export = new FileExport(file, Compression.Tar, "output.txt");
@@ -96,13 +117,11 @@ public class ExportTest {
             assertEquals(contents, actual);
         }
 
-        @Disabled("Needs proper implementation")
         @Test
         public void testTarGZ() throws Exception {
             FileExport export = new FileExport(file, Compression.TarGZ, "output.txt");
-            TarOutputStream out = (TarOutputStream) export.getOutputStream();
+            OutputStream out = export.getOutputStream();
             out.write(contents.getBytes());
-            out.closeEntry();
             out.close();
 
             Access access = new LocalFileAccess(file, "", "tar.gz", Charset.defaultCharset(), Compression.TarGZ);
@@ -110,7 +129,6 @@ public class ExportTest {
             assertEquals(contents, actual);
         }
 
-        @Disabled("Needs proper implementation")
         @Test
         public void testTarXZ() throws Exception {
             FileExport export = new FileExport(file, Compression.TarXZ, "output.txt");
@@ -121,6 +139,50 @@ public class ExportTest {
             Access access = new LocalFileAccess(file, "", "tar.xz", Charset.defaultCharset(), Compression.TarXZ);
             String actual = new String(access.getInputStream().readAllBytes());
             assertEquals(contents, actual);
+        }
+    }
+
+    @Nested
+    class RDFExportTest {
+
+        private final Quad triple = Quad.create(Quad.defaultGraphIRI, NodeFactory.createURI("http://example.com/s"),
+                NodeFactory.createURI("http://example.com/p"), NodeFactory.createLiteralString("é"));
+        private final Quad quad = Quad.create(NodeFactory.createURI("http://example.com/g"), triple.asTriple());
+
+        private DatasetGraph write(Lang serialization, Charset encoding, Compression compression, Path file,
+                                   Quad... quads) throws Exception {
+            try (RDFExport export = new RDFExport(new FileExport(file.toString(), compression), serialization, encoding)) {
+                for (Quad q : quads) {
+                    export.write(q);
+                }
+            }
+            LocalFileAccess access = new LocalFileAccess(file.toString(), "", "", encoding, compression);
+            DatasetGraph read = DatasetGraphFactory.create();
+            RDFParser.source(access.getInputStream()).lang(serialization).parse(read);
+            return read;
+        }
+
+        @Test
+        public void nquadsAreWrittenInTheEncoding(@TempDir Path dir) throws Exception {
+            DatasetGraph read = write(Lang.NQUADS, StandardCharsets.UTF_16, Compression.None,
+                    dir.resolve("out.nq"), triple, quad);
+            assertTrue(read.contains(triple));
+            assertTrue(read.contains(quad));
+        }
+
+        @Test
+        public void turtleIsWrittenOnClose(@TempDir Path dir) throws Exception {
+            DatasetGraph read = write(Lang.TURTLE, StandardCharsets.UTF_8, Compression.GZip,
+                    dir.resolve("out.ttl.gz"), triple);
+            assertTrue(read.getDefaultGraph().contains(triple.asTriple()));
+        }
+
+        @Test
+        public void aSerializationWithoutGraphsRefusesANamedGraph(@TempDir Path dir) throws Exception {
+            try (RDFExport export = new RDFExport(new FileExport(dir.resolve("out.nt").toString()), Lang.NTRIPLES,
+                    StandardCharsets.UTF_8)) {
+                assertThrows(IllegalArgumentException.class, () -> export.write(quad));
+            }
         }
     }
 }

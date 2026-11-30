@@ -136,6 +136,24 @@ The datatype is the record's `getDataType` when it gives one,
 such as an RDB column's datatype (`INT` gives `xsd:integer`),
 and otherwise follows from the value: `xsd:string`, `xsd:integer`, `xsd:double` or `xsd:boolean`.
 
+### Export
+`Export` opens an output stream; `FileExport` writes a file,
+compressed (`GZip`, `XZ`) or as a zip or tar archive (`Zip`, `Tar`, `TarGZ`, `TarXZ`)
+whose one entry is named after the file without its archive extension, unless a name is given.
+
+`RDFExport(export, serialization, encoding)` writes RDF quads to an `Export`,
+in a Jena serialization (`Lang`) and a character encoding:
+
+```java
+try (RDFExport out = new RDFExport(new FileExport("dump.nq.gz", Compression.GZip), Lang.NQUADS, StandardCharsets.UTF_8)) {
+    out.write(quad);
+}
+```
+
+N-Triples and N-Quads are written as the quads come;
+every other serialization collects the quads and writes them on `close()`.
+A serialization without graphs, such as Turtle, throws an `IllegalArgumentException` for a quad in a named graph.
+
 ## Magic properties
 
 ### _PATH

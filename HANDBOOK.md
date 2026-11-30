@@ -83,7 +83,7 @@ All source is under `be.ugent.idlab.knows.dataio`. The data path is
 | `streams` | `SourceStream` and per-format implementations (CSV, CSVW, Excel, JSON, ODS, XML). |
 | `flow` | `base/SourceObservable` and per-format RxJava observables in `observables/` (CSV, CSVW, Excel, JSON, ODS, XML). |
 | `record` | `Record` (value lookup via `get`, datatype via `getDataType`, elements with their natural datatype via `getValues`), `RecordValue`, `NaturalValue`, and one record class per format. |
-| `export` | `Export` and `FileExport`. |
+| `export` | Output: `Export`, `FileExport`, and `RDFExport`, which writes RDF quads (see README). A tar entry states its size first, so `Compressor` keeps a tar's content in memory until close; Jena writes every serialization but N-Triples and N-Quads from a whole dataset, so `RDFExport` collects those quads until close. |
 | `exceptions` | CSV header/row validation exceptions and `InvalidReferenceException`. |
 | `utils` | `Utils`, `NAMESPACES`, `NewCSVNullInjector`. |
 

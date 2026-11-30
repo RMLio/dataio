@@ -4,7 +4,11 @@ import be.ugent.idlab.knows.dataio.compression.Compression;
 import be.ugent.idlab.knows.dataio.compression.Compressor;
 
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
 
 /**
  * A class to handle writing to file.
@@ -26,11 +30,13 @@ public class FileExport implements Export {
 
     /**
      * Creates an instance with a given file path and compression configuration.
+     * The entry of a zip or tar archive is named after the file, without its archive extension,
+     * so {@code dump.nq.zip} holds {@code dump.nq}.
      * @param filePath              The path to the output file.
      * @param compression           The type of compression to apply.
      */
     public FileExport(String filePath, Compression compression) {
-        this(filePath, compression, null);
+        this(filePath, compression, entryName(filePath));
     }
 
     /**
@@ -45,14 +51,25 @@ public class FileExport implements Export {
         this.compressedFileName = compressedFileName;
     }
 
+    private static String entryName(String filePath) {
+        Path file = Path.of(filePath).getFileName();
+        String name = file == null ? filePath : file.toString();
+        for (String extension : List.of(".tar.gz", ".tgz", ".tar.xz", ".tar", ".zip")) {
+            if (name.toLowerCase(Locale.ROOT).endsWith(extension) && name.length() > extension.length()) {
+                return name.substring(0, name.length() - extension.length());
+            }
+        }
+        return name;
+    }
+
     @Override
     public OutputStream getOutputStream() throws Exception {
         OutputStream out = new FileOutputStream(filePath);
-
-        if (compression != Compression.None) {
+        try {
             return new Compressor(this.compression, this.compressedFileName).compress(out);
+        } catch (IOException e) {
+            out.close();
+            throw e;
         }
-
-        return out;
     }
 }

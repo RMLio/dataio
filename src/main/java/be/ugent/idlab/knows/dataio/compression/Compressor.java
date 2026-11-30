@@ -5,6 +5,7 @@ import org.apache.tools.tar.TarOutputStream;
 import org.tukaani.xz.LZMA2Options;
 import org.tukaani.xz.XZOutputStream;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.zip.GZIPOutputStream;
@@ -47,7 +48,9 @@ public class Compressor {
             case GZip -> gzip(outputStream);
             case Zip -> zip(outputStream);
             case XZ -> xz(outputStream);
-            case Tar, TarXZ, TarGZ -> throw new IOException("Compression type not yet implemented: " + this.compression);
+            case Tar -> tar(outputStream);
+            case TarGZ -> tar(gzip(outputStream));
+            case TarXZ -> tar(xz(outputStream));
         };
     }
 
@@ -60,14 +63,26 @@ public class Compressor {
         return zip;
     }
 
-    private OutputStream tar(OutputStream outputStream) throws IOException {
+    /**
+     * A tar entry states its size before its content,
+     * so the content is kept in memory and written as the one entry of the archive on close.
+     */
+    private OutputStream tar(OutputStream archive) throws IOException {
         if (compressedFileName == null) {
             throw new IOException("No name given for the archive entry. Please construct a Compressor with a non-null compressedFileName parameter.");
         }
-        TarOutputStream tar = new TarOutputStream(outputStream);
-        TarEntry entry = new TarEntry(this.compressedFileName);
-        tar.putNextEntry(entry);
-        return tar;
+        return new ByteArrayOutputStream() {
+            @Override
+            public void close() throws IOException {
+                try (TarOutputStream tar = new TarOutputStream(archive)) {
+                    TarEntry entry = new TarEntry(compressedFileName);
+                    entry.setSize(size());
+                    tar.putNextEntry(entry);
+                    writeTo(tar);
+                    tar.closeEntry();
+                }
+            }
+        };
     }
 
     private OutputStream gzip(OutputStream outputStream) throws IOException {

@@ -153,11 +153,11 @@ public class CSVWSourceIterator extends SourceIterator {
             throw new NoSuchElementException();
         }
         String[] line = this.next;
+        this.next = nextLine();
+        // the row is consumed first, so a caller that skips it reads on
         if (config.isStrictRowLength() && line.length != header.length) {
             throw new UnequalHeaderRowLengthException(Arrays.toString(header), Arrays.toString(line));
         }
-
-        this.next = nextLine();
 
         if (!config.getTrim().equals("false")) {
             line = applyTrimArray(line, config.getTrim());

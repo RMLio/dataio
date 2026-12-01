@@ -71,7 +71,13 @@ public class CSVWIteratorTest extends TestCore {
         for (String file : List.of("/csv/1001_header_long.csv", "/csv/1001_header_short.csv")) {
             Access access = makeLocalAccess(file, "", "csv", StandardCharsets.UTF_8);
             try (CSVWSourceIterator iterator = new CSVWSourceIterator(access, strict)) {
-                assertThrows(UnequalHeaderRowLengthException.class, iterator::next);
+                // each row is rejected and consumed, so a caller that skips it reads on to the end
+                int rejected = 0;
+                while (iterator.hasNext()) {
+                    assertThrows(UnequalHeaderRowLengthException.class, iterator::next);
+                    rejected++;
+                }
+                assertTrue(rejected > 1);
             }
         }
     }

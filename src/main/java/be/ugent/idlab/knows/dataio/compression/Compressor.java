@@ -81,6 +81,8 @@ public class Compressor {
                 }
                 closed = true;
                 try (TarOutputStream tar = new TarOutputStream(archive)) {
+                    // POSIX headers name entries longer than the 100 bytes of a plain tar header
+                    tar.setLongFileMode(TarOutputStream.LONGFILE_POSIX);
                     TarEntry entry = new TarEntry(compressedFileName);
                     entry.setSize(size());
                     tar.putNextEntry(entry);

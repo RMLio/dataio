@@ -4,6 +4,7 @@ import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFLanguages;
 import org.apache.jena.riot.RDFWriter;
 import org.apache.jena.riot.RDFWriterBuilder;
+import org.apache.jena.riot.RDFWriterRegistry;
 import org.apache.jena.riot.system.StreamRDF;
 import org.apache.jena.riot.system.StreamRDFLib;
 import org.apache.jena.sparql.core.DatasetGraph;
@@ -17,6 +18,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.Charset;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -24,7 +26,8 @@ import java.nio.charset.StandardCharsets;
  * N-Triples and N-Quads are written as the quads come;
  * every other serialization collects the quads and writes them on {@link #close()}.
  * A serialization without graphs refuses a quad in a named graph,
- * since writing its triple would drop the graph.
+ * since writing its triple would drop the graph,
+ * and a character that the encoding can't represent fails the write rather than becoming another one.
  */
 public final class RDFExport implements AutoCloseable, Flushable {
 
@@ -32,6 +35,7 @@ public final class RDFExport implements AutoCloseable, Flushable {
     private final Writer out;
     private final StreamRDF lines;
     private final DatasetGraph collected;
+    private boolean closed;
 
     /**
      * Opens the export.
@@ -39,10 +43,15 @@ public final class RDFExport implements AutoCloseable, Flushable {
      * @param export        where the serialization is written
      * @param serialization the RDF serialization, such as {@link Lang#NQUADS} or {@link Lang#TURTLE}
      * @param encoding      the character encoding of the serialization
+     * @throws IllegalArgumentException for a serialization that Jena can't write
      */
     public RDFExport(Export export, Lang serialization, Charset encoding) throws Exception {
+        if (!RDFWriterRegistry.contains(serialization)) {
+            throw new IllegalArgumentException("Jena can't write " + serialization.getLabel());
+        }
         this.serialization = serialization;
-        this.out = new BufferedWriter(new OutputStreamWriter(export.getOutputStream(), encoding));
+        this.out = new BufferedWriter(new OutputStreamWriter(export.getOutputStream(), encoding.newEncoder()
+                .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)));
         if (streams(serialization)) {
             this.lines = StreamRDFLib.writer(out);
             this.lines.start();
@@ -84,9 +93,13 @@ public final class RDFExport implements AutoCloseable, Flushable {
         }
     }
 
-    /** Writes the collected quads, if any, and closes the export. */
+    /** Writes the collected quads, if any, and closes the export, once. */
     @Override
     public void close() throws IOException {
+        if (closed) {
+            return;
+        }
+        closed = true;
         try (out) {
             if (lines != null) {
                 lines.finish();

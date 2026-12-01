@@ -111,7 +111,7 @@ public class RDBAccess implements Access {
      * Gives the canonical lexical form (XML Schema 1.1) of a value in the form its database driver gives it,
      * for the datatypes whose forms differ between drivers: a double in scientific notation ({@code 2.0E1}),
      * a dateTime with a {@code T} and without trailing zeros in its fraction, and a boolean as {@code true} or
-     * {@code false}. Any other value stays as it is.
+     * {@code false}. Any other value, and a double that Java can't read, stays as it is.
      *
      * @param data     the value as the driver gives it, or null
      * @param dataType the IRI of the value's natural datatype, or null
@@ -122,7 +122,13 @@ public class RDBAccess implements Access {
             return data;
         }
         return switch (dataType) {
-            case DOUBLE -> canonicalDouble(Double.parseDouble(data));
+            case DOUBLE -> {
+                try {
+                    yield canonicalDouble(Double.parseDouble(data));
+                } catch (NumberFormatException e) {
+                    yield data;
+                }
+            }
             case DATETIME -> {
                 String dateTime = data.replaceFirst(" ", "T");
                 yield dateTime.contains(".") ? dateTime.replaceFirst("\\.?0+$", "") : dateTime;

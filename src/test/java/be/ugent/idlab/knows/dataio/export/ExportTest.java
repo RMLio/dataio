@@ -16,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.io.OutputStream;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -89,6 +90,17 @@ public class ExportTest {
             try (ZipInputStream entries = new ZipInputStream(Files.newInputStream(zip))) {
                 assertEquals("dump.nq", entries.getNextEntry().getName());
             }
+        }
+
+        // longer than the 100 bytes of a plain tar header
+        @Test
+        public void aTarEntryMayHaveALongName(@TempDir Path dir) throws Exception {
+            Path tar = dir.resolve("d".repeat(120) + ".nq.tar.gz");
+            try (OutputStream out = new FileExport(tar.toString(), Compression.TarGZ).getOutputStream()) {
+                out.write(contents.getBytes());
+            }
+            Access access = new LocalFileAccess(tar.toString(), "", "tar.gz", Charset.defaultCharset(), Compression.TarGZ);
+            assertEquals(contents, new String(access.getInputStream().readAllBytes()));
         }
 
         @Test
@@ -186,6 +198,32 @@ public class ExportTest {
             DatasetGraph read = write(Lang.TURTLE, StandardCharsets.UTF_8, Compression.GZip,
                     dir.resolve("out.ttl.gz"), triple);
             assertTrue(read.getDefaultGraph().contains(triple.asTriple()));
+        }
+
+        // a character the encoding can't represent would otherwise become '?', another value
+        @Test
+        public void aCharacterOutsideTheEncodingFailsTheWrite(@TempDir Path dir) {
+            Throwable error = assertThrows(Exception.class, () -> write(Lang.NTRIPLES, StandardCharsets.US_ASCII,
+                    Compression.None, dir.resolve("out.nt"), triple));
+            while (!(error instanceof CharacterCodingException) && error.getCause() != null) {
+                error = error.getCause();
+            }
+            assertTrue(error instanceof CharacterCodingException, error.toString());
+        }
+
+        @Test
+        public void aSerializationThatJenaDoesNotWriteIsRefusedAtOnce(@TempDir Path dir) {
+            assertThrows(IllegalArgumentException.class, () -> new RDFExport(
+                    new FileExport(dir.resolve("out.csv").toString()), Lang.CSV, StandardCharsets.UTF_8));
+        }
+
+        @Test
+        public void anExportClosesOnce(@TempDir Path dir) throws Exception {
+            RDFExport export = new RDFExport(new FileExport(dir.resolve("out.ttl").toString()), Lang.TURTLE,
+                    StandardCharsets.UTF_8);
+            export.write(triple);
+            export.close();
+            export.close();
         }
 
         @Test

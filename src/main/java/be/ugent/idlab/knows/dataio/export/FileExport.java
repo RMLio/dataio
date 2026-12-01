@@ -56,7 +56,15 @@ public class FileExport implements Export {
                 || compression == Compression.TarGZ || compression == Compression.TarXZ;
     }
 
-    private static String entryName(String filePath) {
+    /**
+     * Gives the name of the entry that an archive at a path holds: its file name without the archive extension, such
+     * as {@code dump.nq} for {@code out/dump.nq.zip}. A writer that writes the archive elsewhere first, to move it
+     * into place once complete, names the entry after the final path with it.
+     *
+     * @param filePath the path of the archive
+     * @return the name of its entry
+     */
+    public static String entryName(String filePath) {
         Path file = Path.of(filePath).getFileName();
         String name = file == null ? filePath : file.toString();
         for (String extension : List.of(".tar.gz", ".tgz", ".tar.xz", ".tar", ".zip")) {

@@ -24,6 +24,7 @@ import java.util.List;
  * <li> skipping the header, "false" by default </li>
  * <li> custom header, by default an empty list </li>
  * <li> a collection of null fields: by default empty </li>
+ * <li> rejecting a row whose field count differs from the header's, "false" by default </li>
  * </ul>
  * As such, the default configuration parses regular CSV files.
  */
@@ -40,8 +41,9 @@ public final class CSVWConfiguration implements Serializable {
     private final List<String> header;
     private final Collection<String> nulls;
     private final String encoding;
+    private final boolean strictRowLength;
 
-    CSVWConfiguration(char delimiter, char escapeCharacter, String trim, char quoteCharacter, boolean skipHeader, String commentPrefix, List<String> header, Collection<String> nulls, Charset encoding) {
+    CSVWConfiguration(char delimiter, char escapeCharacter, String trim, char quoteCharacter, boolean skipHeader, String commentPrefix, List<String> header, Collection<String> nulls, Charset encoding, boolean strictRowLength) {
         // opencsv parser options
         this.delimiter = delimiter;
         this.escapeCharacter = escapeCharacter;
@@ -58,6 +60,7 @@ public final class CSVWConfiguration implements Serializable {
 
         this.nulls = nullValues;
         this.encoding = encoding.name();
+        this.strictRowLength = strictRowLength;
     }
 
     public static CSVWConfigurationBuilder builder() {
@@ -90,6 +93,16 @@ public final class CSVWConfiguration implements Serializable {
 
     public List<String> getHeader() {
         return header;
+    }
+
+    /**
+     * Tells whether a row whose field count differs from the header's is an {@link be.ugent.idlab.knows.dataio.exceptions.UnequalHeaderRowLengthException},
+     * as RFC 4180 has every line contain the same number of fields; otherwise a missing field is null and an extra one is ignored.
+     *
+     * @return {@code true} if such a row is rejected
+     */
+    public boolean isStrictRowLength() {
+        return strictRowLength;
     }
 
     public Collection<String> getNulls() {

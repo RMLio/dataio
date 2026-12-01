@@ -43,22 +43,21 @@ public class CSVRecord extends Record {
      * @return the IRI of the datatype.
      */
     public String getDataType(String value) {
-        String datatype = null;
-        if (datatypes != null) {
-            datatype = datatypes.get(value);
-            /*
-             * Some RDBs require quotes for capitalization, but after executing the query,
-             * the quotes are dropped in the results as "ID" != ID, neither is 'ID' != ID.
-             *
-             * If the lookup fail, remove these quotes and try again.
-             */
-            if (datatype == null) {
-                value = value.replaceFirst("^\"", "").replaceFirst("\"$", "");
-                value = value.replaceFirst("^'", "").replaceFirst("'$", "");
-                datatype = datatypes.get(value);
-            }
+        if (datatypes == null) {
+            return null;
         }
-
+        String datatype = datatypes.get(column(value));
+        /*
+         * Some RDBs require quotes for capitalization, but after executing the query,
+         * the quotes are dropped in the results as "ID" != ID, neither is 'ID' != ID.
+         *
+         * If the lookup fail, remove these quotes and try again.
+         */
+        if (datatype == null) {
+            value = value.replaceFirst("^\"", "").replaceFirst("\"$", "");
+            value = value.replaceFirst("^'", "").replaceFirst("'$", "");
+            datatype = datatypes.get(column(value));
+        }
         return datatype;
     }
 
@@ -75,14 +74,7 @@ public class CSVRecord extends Record {
      */
     @Override
     public RecordValue get(String reference) {
-        String toDatabaseCase;
-        if (this.data.containsKey(reference.toUpperCase())) {
-            toDatabaseCase = reference.toUpperCase();
-        } else if (this.data.containsKey(reference.toLowerCase())) {
-            toDatabaseCase = reference.toLowerCase();
-        } else {
-            toDatabaseCase = reference;
-        }
+        String toDatabaseCase = column(reference);
         if (!this.data.containsKey(toDatabaseCase)) {
             return RecordValue.notFound(String.format("Mapping for %s not found, expected one of %s", toDatabaseCase, data.keySet()));
         }
@@ -90,6 +82,20 @@ public class CSVRecord extends Record {
 
         if (obj == null) return RecordValue.empty();
         return RecordValue.ok(obj);
+    }
+
+    /**
+     * Gives the column of a reference: the reference in upper case or in lower case if the record has such a column,
+     * as databases fold unquoted names to one of them, or else the reference itself.
+     */
+    private String column(String reference) {
+        if (this.data.containsKey(reference.toUpperCase())) {
+            return reference.toUpperCase();
+        }
+        if (this.data.containsKey(reference.toLowerCase())) {
+            return reference.toLowerCase();
+        }
+        return reference;
     }
 
     public Map<String, String> getData() {

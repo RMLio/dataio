@@ -17,6 +17,7 @@ public class CSVWConfigurationBuilder {
     private Collection<String> nulls = Set.of();
 
     private Charset encoding = StandardCharsets.UTF_8;
+    private boolean strictRowLength = false;
 
     public CSVWConfigurationBuilder withDelimiter(char delimiter) {
         this.delimiter = delimiter;
@@ -68,6 +69,11 @@ public class CSVWConfigurationBuilder {
         return this;
     }
 
+    public CSVWConfigurationBuilder withStrictRowLength(boolean strictRowLength) {
+        this.strictRowLength = strictRowLength;
+        return this;
+    }
+
     public CSVWConfiguration build() {
         return new CSVWConfiguration(
                 this.delimiter,
@@ -78,7 +84,8 @@ public class CSVWConfigurationBuilder {
                 this.commentPrefix,
                 this.header,
                 this.nulls,
-                this.encoding
+                this.encoding,
+                this.strictRowLength
         );
     }
 

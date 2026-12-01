@@ -1,6 +1,7 @@
 package be.ugent.idlab.knows.dataio.iterators;
 
 import be.ugent.idlab.knows.dataio.access.Access;
+import be.ugent.idlab.knows.dataio.exceptions.UnequalHeaderRowLengthException;
 import be.ugent.idlab.knows.dataio.iterators.csvw.CSVWConfiguration;
 import be.ugent.idlab.knows.dataio.record.CSVRecord;
 import be.ugent.idlab.knows.dataio.record.Record;
@@ -152,6 +153,9 @@ public class CSVWSourceIterator extends SourceIterator {
             throw new NoSuchElementException();
         }
         String[] line = this.next;
+        if (config.isStrictRowLength() && line.length != header.length) {
+            throw new UnequalHeaderRowLengthException(Arrays.toString(header), Arrays.toString(line));
+        }
 
         this.next = nextLine();
 

@@ -17,6 +17,7 @@ import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 import java.io.*;
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.HashMap;
 import java.util.Map;
@@ -107,18 +108,49 @@ public class RDBAccess implements Access {
     }
 
     /**
-     * Normalize the string representation of a data value given by the RDB.
+     * Gives the canonical lexical form (XML Schema 1.1) of a value in the form its database driver gives it,
+     * for the datatypes whose forms differ between drivers: a double in scientific notation ({@code 2.0E1}),
+     * a dateTime with a {@code T} and without trailing zeros in its fraction, and a boolean as {@code true} or
+     * {@code false}. Any other value stays as it is.
      *
-     * @param data     the string representation retrieved from the RDB of the data to be normalized.
-     * @param dataType the intended datatype of the data parameter.
-     * @return Normalized string representation of the data parameter, given the datatype.
+     * @param data     the value as the driver gives it, or null
+     * @param dataType the IRI of the value's natural datatype, or null
+     * @return the canonical lexical form of the value, or null for null
      */
-    private static String normalizeData(String data, String dataType) {
-        if (DOUBLE.equals(dataType)) {
-            // remove trailing decimal points (Quirk from MySQL, see issue 203)
-            return data != null ? data.replace(".0", "") : null;
+    static String canonical(String data, String dataType) {
+        if (data == null || dataType == null) {
+            return data;
         }
-        return data;
+        return switch (dataType) {
+            case DOUBLE -> canonicalDouble(Double.parseDouble(data));
+            case DATETIME -> {
+                String dateTime = data.replaceFirst(" ", "T");
+                yield dateTime.contains(".") ? dateTime.replaceFirst("\\.?0+$", "") : dateTime;
+            }
+            case BOOLEAN -> switch (data.toLowerCase()) {
+                case "1", "t", "true" -> "true";
+                case "0", "f", "false" -> "false";
+                default -> data;
+            };
+            default -> data;
+        };
+    }
+
+    private static String canonicalDouble(double value) {
+        if (Double.isNaN(value)) {
+            return "NaN";
+        }
+        if (Double.isInfinite(value)) {
+            return value > 0 ? "INF" : "-INF";
+        }
+        String sign = value < 0 || 1 / value < 0 ? "-" : "";
+        if (value == 0) {
+            return sign + "0.0E0";
+        }
+        BigDecimal decimal = new BigDecimal(Double.toString(Math.abs(value))).stripTrailingZeros();
+        String digits = decimal.unscaledValue().toString();
+        int exponent = digits.length() - 1 - decimal.scale();
+        return sign + digits.charAt(0) + "." + (digits.length() > 1 ? digits.substring(1) : "0") + "E" + exponent;
     }
 
     /**
@@ -213,7 +245,7 @@ public class RDBAccess implements Access {
                     csvRow[i - 1] = bytesToHexString(data);
                 } else {
                     String data = rs.getString(columnName);
-                    csvRow[i - 1] = normalizeData(data, dataType);
+                    csvRow[i - 1] = canonical(data, dataType);
                 }
             }
 

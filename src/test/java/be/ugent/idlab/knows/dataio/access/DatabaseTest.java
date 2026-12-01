@@ -95,7 +95,7 @@ public class DatabaseTest {
             Access access = getRDBAccess(DatabaseType.POSTGRES, postgreSQLContainer);
 
             String[] header = new String[]{"id", "firstname", "lastname", "sex", "weight", "height", "birthdate", "entrancedate", "paidinadvance", "photo"};
-            String[] expectedValues = new String[]{"10", "Monica", "Geller", "female", "80.25", "1.65", "1981-10-10", "2009-10-10 12:12:22", "f", "89504E470D0A1A0A0000000D49484452000000050000000508060000008D6F26E50000001C4944415408D763F9FFFEBFC37F062005C3201284D031F18258CD04000EF535CBD18E0E1F0000000049454E44AE426082"};
+            String[] expectedValues = new String[]{"10", "Monica", "Geller", "female", "8.025E1", "1.65E0", "1981-10-10", "2009-10-10T12:12:22", "false", "89504E470D0A1A0A0000000D49484452000000050000000508060000008D6F26E50000001C4944415408D763F9FFFEBFC37F062005C3201284D031F18258CD04000EF535CBD18E0E1F0000000049454E44AE426082"};
             CSVRecord expected = new CSVRecord(header, expectedValues, access.getDataTypes());
 
             runTest(access, expected);
@@ -115,7 +115,7 @@ public class DatabaseTest {
             Access access = getRDBAccess(DatabaseType.SQL_SERVER, mssqlServerContainer);
 
             String[] header = new String[]{"ID", "FirstName", "LastName", "Sex", "Weight", "Height", "BirthDate", "EntranceDate", "PaidInAdvance", "Photo"};
-            String[] expectedValues = new String[]{"10", "Monica", "Geller", "female", "80.25", "1.65", "1981-10-10", "2009-10-10 12:12:22.0", "0", "383935303445343730443041314130413030303030303044343934383434"};
+            String[] expectedValues = new String[]{"10", "Monica", "Geller", "female", "8.025E1", "1.65E0", "1981-10-10", "2009-10-10T12:12:22", "false", "383935303445343730443041314130413030303030303044343934383434"};
             CSVRecord expected = new CSVRecord(header, expectedValues, access.getDataTypes());
 
             runTest(access, expected);
@@ -138,7 +138,7 @@ public class DatabaseTest {
             Access access = getRDBAccess(DatabaseType.MYSQL, mySQLContainer);
 
             String[] header = new String[]{"ID", "FirstName", "LastName", "Sex", "Weight", "Height", "BirthDate", "EntranceDate", "PaidInAdvance", "Photo"};
-            String[] expectedValues = new String[]{"10", "Monica", "Geller", "female", "80.25", "1.65", "1981-10-10", "2009-10-10 12:12:22", "0", "89504E470D0A1A0A0000000D49484452000000050000000508060000008D6F26E50000001C4944415408D763F9FFFEBFC37F062005C3201284D031F18258CD04000EF535CBD18E0E1F0000000049454E44AE426082"};
+            String[] expectedValues = new String[]{"10", "Monica", "Geller", "female", "8.025E1", "1.65E0", "1981-10-10", "2009-10-10T12:12:22", "false", "89504E470D0A1A0A0000000D49484452000000050000000508060000008D6F26E50000001C4944415408D763F9FFFEBFC37F062005C3201284D031F18258CD04000EF535CBD18E0E1F0000000049454E44AE426082"};
             CSVRecord expected = new CSVRecord(header, expectedValues, access.getDataTypes());
 
             runTest(access, expected);

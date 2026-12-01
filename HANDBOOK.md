@@ -116,7 +116,8 @@ so consumers need no format-specific evaluation.
 Its default implementation is based on `get` and `getDataType`;
 the XML, CSV, Excel and ODS records use it,
 so an XML node with an empty string value is left out, as in `get`.
-Datatypes from `RDBAccess`, Excel and ODS are full XSD IRIs.
+Datatypes from `RDBAccess`, Excel and ODS are full XSD IRIs,
+and `RDBAccess` gives doubles, dateTimes and booleans in their canonical lexical forms, whatever form the driver gives.
 `JSONRecord` overrides it, because `get` gives no list for an indefinite path
 and follows JsonPath's global `Configuration.defaults`:
 it evaluates the reference with a JsonSmart configuration of its own, without options,

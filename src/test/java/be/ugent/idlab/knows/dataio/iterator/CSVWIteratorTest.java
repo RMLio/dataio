@@ -3,6 +3,7 @@ package be.ugent.idlab.knows.dataio.iterator;
 import be.ugent.idlab.knows.dataio.access.Access;
 import be.ugent.idlab.knows.dataio.access.LocalFileAccess;
 import be.ugent.idlab.knows.dataio.cores.TestCore;
+import be.ugent.idlab.knows.dataio.exceptions.UnequalHeaderRowLengthException;
 import be.ugent.idlab.knows.dataio.iterators.CSVWSourceIterator;
 import be.ugent.idlab.knows.dataio.iterators.csvw.CSVWConfiguration;
 import be.ugent.idlab.knows.dataio.record.CSVRecord;
@@ -60,6 +61,18 @@ public class CSVWIteratorTest extends TestCore {
     public void evaluate_1001_header_short_CSVW() throws Exception {
         try (CSVWSourceIterator csvwSourceIterator = defaultIterator("/csv/1001_header_short.csv")) {
             assertTrue(evaluate_1001_header_short(csvwSourceIterator));
+        }
+    }
+
+    // RFC 4180: every row has the header's field count
+    @Test
+    public void strict_row_length_rejects_a_short_or_long_row() throws Exception {
+        CSVWConfiguration strict = CSVWConfiguration.builder().withStrictRowLength(true).build();
+        for (String file : List.of("/csv/1001_header_long.csv", "/csv/1001_header_short.csv")) {
+            Access access = makeLocalAccess(file, "", "csv", StandardCharsets.UTF_8);
+            try (CSVWSourceIterator iterator = new CSVWSourceIterator(access, strict)) {
+                assertThrows(UnequalHeaderRowLengthException.class, iterator::next);
+            }
         }
     }
 
@@ -130,6 +143,14 @@ public class CSVWIteratorTest extends TestCore {
                     StandardCharsets.UTF_16BE);
 
             runMapperTest(access, CSVWConfiguration.DEFAULT);
+        }
+
+        @Test
+        public void test_00002a_quote_char() throws Exception {
+            Access access = new LocalFileAccess("", "src/test/resources/csvw/mapper/quote_char.csv", "csv");
+            CSVWConfiguration config = CSVWConfiguration.builder().withQuoteCharacter('\'').build();
+
+            runMapperTest(access, config);
         }
 
         @Test

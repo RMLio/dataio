@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.StringWriter;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -85,15 +86,19 @@ public class CSVRecord extends Record {
     }
 
     /**
-     * Gives the column of a reference: the reference in upper case or in lower case if the record has such a column,
-     * as databases fold unquoted names to one of them, or else the reference itself.
+     * Gives the column of a reference: the reference itself if the record has that column, else the reference in upper
+     * case or in lower case if the record has such a column, as databases fold unquoted names to one of them, or else
+     * the reference itself.
      */
     private String column(String reference) {
-        if (this.data.containsKey(reference.toUpperCase())) {
-            return reference.toUpperCase();
+        if (this.data.containsKey(reference)) {
+            return reference;
         }
-        if (this.data.containsKey(reference.toLowerCase())) {
-            return reference.toLowerCase();
+        if (this.data.containsKey(reference.toUpperCase(Locale.ROOT))) {
+            return reference.toUpperCase(Locale.ROOT);
+        }
+        if (this.data.containsKey(reference.toLowerCase(Locale.ROOT))) {
+            return reference.toLowerCase(Locale.ROOT);
         }
         return reference;
     }

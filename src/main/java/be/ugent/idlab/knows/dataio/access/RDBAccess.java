@@ -17,7 +17,6 @@ import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 import java.io.*;
-import java.math.BigDecimal;
 import java.sql.*;
 import java.util.HashMap;
 import java.util.Map;
@@ -108,31 +107,32 @@ public class RDBAccess implements Access {
     }
 
     /**
-     * Gives the canonical lexical form (XML Schema 1.1) of a value in the form its database driver gives it,
-     * for the datatypes whose forms differ between drivers: a double in scientific notation ({@code 2.0E1}),
-     * a dateTime with a {@code T} and without trailing zeros in its fraction, and a boolean as {@code true} or
-     * {@code false}. Any other value, and a double that Java can't read, stays as it is.
+     * Gives a value in one lexical form (XML Schema 1.1) per value, whatever form its database driver gives it, for
+     * the datatypes whose forms differ between drivers: a double as Java writes it ({@code 20.0}, {@code 1.65},
+     * {@code INF}), a dateTime with a {@code T} and without trailing zeros in its fraction, and a boolean as
+     * {@code true} or {@code false}. This is the form RML-IO-Registry's cases expect; a canonical form is the engine's
+     * choice. Any other value, and a double that Java can't read, stays as it is.
      *
      * @param data     the value as the driver gives it, or null
      * @param dataType the IRI of the value's natural datatype, or null
-     * @return the canonical lexical form of the value, or null for null
+     * @return the lexical form of the value, or null for null
      */
-    static String canonical(String data, String dataType) {
+    static String lexicalForm(String data, String dataType) {
         if (data == null || dataType == null) {
             return data;
         }
         return switch (dataType) {
             case DOUBLE -> {
                 try {
-                    yield canonicalDouble(Double.parseDouble(data));
+                    // a REAL's text read as a double, so 1.65 stays 1.65 and does not widen (Q9)
+                    yield Double.toString(Double.parseDouble(data)).replace("Infinity", "INF");
                 } catch (NumberFormatException e) {
                     yield data;
                 }
             }
-            case DATETIME -> {
-                String dateTime = data.replaceFirst(" ", "T");
-                yield dateTime.contains(".") ? dateTime.replaceFirst("\\.?0+$", "") : dateTime;
-            }
+            case DATETIME -> data.replaceFirst(" ", "T")
+                    .replaceFirst("(\\.\\d*?[1-9])0+(?!\\d)", "$1")
+                    .replaceFirst("\\.0+(?!\\d)", "");
             case BOOLEAN -> switch (data.toLowerCase()) {
                 case "1", "t", "true" -> "true";
                 case "0", "f", "false" -> "false";
@@ -140,23 +140,6 @@ public class RDBAccess implements Access {
             };
             default -> data;
         };
-    }
-
-    private static String canonicalDouble(double value) {
-        if (Double.isNaN(value)) {
-            return "NaN";
-        }
-        if (Double.isInfinite(value)) {
-            return value > 0 ? "INF" : "-INF";
-        }
-        String sign = value < 0 || 1 / value < 0 ? "-" : "";
-        if (value == 0) {
-            return sign + "0.0E0";
-        }
-        BigDecimal decimal = new BigDecimal(Double.toString(Math.abs(value))).stripTrailingZeros();
-        String digits = decimal.unscaledValue().toString();
-        int exponent = digits.length() - 1 - decimal.scale();
-        return sign + digits.charAt(0) + "." + (digits.length() > 1 ? digits.substring(1) : "0") + "E" + exponent;
     }
 
     /**
@@ -251,7 +234,7 @@ public class RDBAccess implements Access {
                     csvRow[i - 1] = bytesToHexString(data);
                 } else {
                     String data = rs.getString(columnName);
-                    csvRow[i - 1] = canonical(data, dataType);
+                    csvRow[i - 1] = lexicalForm(data, dataType);
                 }
             }
 
@@ -291,9 +274,13 @@ public class RDBAccess implements Access {
 
             // Iterate over column names
             for (int i = 1; i <= columnCount; i++) {
-                Element el = doc.createElement(rsmd.getColumnName(i));
-                el.appendChild(doc.createTextNode(rs.getObject(i).toString()));
-                row.appendChild(el);
+                // a NULL is no element, so that the column has no value
+                String data = lexicalForm(rs.getString(i), getColumnDataType(rsmd.getColumnTypeName(i)));
+                if (data != null) {
+                    Element el = doc.createElement(rsmd.getColumnName(i));
+                    el.appendChild(doc.createTextNode(data));
+                    row.appendChild(el);
+                }
             }
         }
 

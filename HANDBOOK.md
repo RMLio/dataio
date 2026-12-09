@@ -117,7 +117,7 @@ Its default implementation is based on `get` and `getDataType`;
 the XML, CSV, Excel and ODS records use it,
 so an XML node with an empty string value is left out, as in `get`.
 Datatypes from `RDBAccess`, Excel and ODS are full XSD IRIs,
-and `RDBAccess` gives doubles, dateTimes and booleans in their canonical lexical forms, whatever form the driver gives.
+and `RDBAccess` gives doubles, dateTimes and booleans in one lexical form per value, whatever form the driver gives (a double as Java writes it, `20.0`); a canonical form is left to the engine.
 `JSONRecord` overrides it, because `get` gives no list for an indefinite path
 and follows JsonPath's global `Configuration.defaults`:
 it evaluates the reference with a JsonSmart configuration of its own, without options,

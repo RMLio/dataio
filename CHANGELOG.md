@@ -22,10 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `LocalAccessTest` runs on JUnit 5, so it runs at all; its Windows cases compare the file with the access's content as they are, and it holds its own helpers (`LocalAccessTestCore` is removed).
 - `CSVWIteratorTest` reads the UTF-16BE file with either the configuration or the access decoding it, and `TestCore` finds its resource files also on Windows.
 - Shell scripts keep LF line endings (`.gitattributes`).
-- `RDBAccess` gives doubles, dateTimes and booleans in their canonical lexical forms (XML Schema 1.1), whatever form the database driver gives: `2.0E1`, `2009-10-10T12:12:22` and `false` where drivers give `20.0` or `20`, `2009-10-10 12:12:22.0`, and `0` or `f`; a double such as `10.05` keeps its value.
+- `RDBAccess` gives doubles, dateTimes and booleans in one lexical form per value (XML Schema 1.1), whatever form the database driver gives: `20.0`, `1.65`, `2009-10-10T12:12:22` and `false` where drivers give `20` or `2.0E1`, `2009-10-10 12:12:22.0`, and `0` or `f`. This is the form RML-IO-Registry's cases expect; a canonical form is left to the engine.
 
 ### Fixed
 - `CSVRecord.getDataType` finds the column of a reference in another case, as `get` does, so a PostgreSQL column (folded to lower case) has its datatype also when the mapping names it in upper case.
+- `CSVRecord` takes the column with the reference's exact name before one in another case, whatever the default locale; `RDBAccess`'s XML results leave out a NULL column, where they threw, and give the lexical forms of its CSV results.
 - `FileExport` closes its file when the compression can't be opened.
 - `LocalFileAccess` gives a file in another encoding than UTF-8, such as UTF-16, in UTF-8; a CSV file's encoding goes to either the access or the CSVW configuration, which decodes the access's stream.
 - A JSONPath reference that starts with `$` or `[` and contains a space, such as `$['Country Code']`, is kept as is.

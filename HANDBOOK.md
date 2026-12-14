@@ -42,7 +42,7 @@ Where things live:
 
 ## Agent request contract (for AI agents/LLMs)
 
-<!-- software-handbook contract: 2026-11-30 -->
+<!-- software-handbook contract: 2026-12-14 -->
 
 Every implementation request handled by an AI agent/LLM follows these constraints:
 
@@ -65,7 +65,7 @@ Every implementation request handled by an AI agent/LLM follows these constraint
 - Before a release, review everything changed since the previous release (the code for correctness, the documentation and changelog for accuracy and brevity), check the dependencies (undeclared, outdated, vulnerable, unreleased), and list the open items that change the released artifact, so they ship in this release.
 - Hand over in one short message: what is ready (with a commit message), what needs the maintainer's judgement (each non-obvious removal or changed test, with its evidence), what was verified (commands and results), and the maintainer's next actions in order. Details belong in the changelog and docs.
 - Check whether `README.md` needs updates for user-visible behavior or workflow changes, and update it when needed.
-- Write documentation (this handbook, READMEs, `TODO.md`, `CHANGELOG.md`, code comments) as plain positive statements: say what is true and leave out the contrast ("X, not Y"). Keep a negative only when it is the point itself, such as a prohibition, a warning, or a known limitation. Break the lines of code comments and Markdown at sentence and clause boundaries; a line is as long as its clause.
+- Write documentation (this handbook, READMEs, `TODO.md`, `CHANGELOG.md`, code comments) about the current state only, as plain positive statements: say what is true now. Leave out the contrast ("X, not Y"), earlier behavior and alternatives that were considered; those belong in the commit message. Keep a negative only when it is the point itself, such as a prohibition, a warning, or a known limitation. Break the lines of code comments and Markdown at sentence and clause boundaries; a line is as long as its clause.
 - If there are difficulties during fulfillment, document them in the most appropriate existing handbook location (create a new chapter only when truly necessary) so future requests start with better context.
 - A preference or principle that the maintainer states while handling a request is documented so that every later request follows it: a general one in this contract (and in the software-handbook skill it comes from), a project-specific one in the handbook chapter it belongs to. When it is unclear which, ask.
 - When a request is a list of feedback (such as a `TODO.md`), clean up after handling it: remove the items that are done, keep every open item as a clear task (an open question or an offered follow-up is an open item), and remove temporary files created along the way.
@@ -114,17 +114,22 @@ and the thread in `next()` closes the consumer.
 `Record.getValues` gives a reference's result elements with their natural datatypes,
 so consumers need no format-specific evaluation.
 Its default implementation is based on `get` and `getDataType`;
-the XML, CSV, Excel and ODS records use it,
-so an XML node with an empty string value is left out, as in `get`.
+the CSV, Excel and ODS records use it.
 Datatypes from `RDBAccess`, Excel and ODS are full XSD IRIs,
 and `RDBAccess` gives doubles, dateTimes and booleans in one lexical form per value, whatever form the driver gives (a double as Java writes it, `20.0`); a canonical form is left to the engine.
+A JSON number is typed by its token, as RML-IO-Registry types it by its fraction:
+`JSONSourceIterator`'s parser reads a number with an exponent and without fraction, such as `1e3`, as an integer.
+`XMLRecord` overrides it with `iterate`'s values:
+a node is an `xsd:string`, its XPath string value (an element with children gives the text of its descendants),
+also when empty, and an atomic value, such as `count(*)`, has the XSD datatype of its XPath type.
+`CSVRecord` names columns exactly;
+in an SQL result (`RDBAccess`) it also finds a column in upper or lower case, as databases fold unquoted names.
 `JSONRecord` overrides it, because `get` gives no list for an indefinite path
 and follows JsonPath's global `Configuration.defaults`:
 it evaluates the reference with a JsonSmart configuration of its own, without options,
 and caches the compiled paths.
 `Record.iterate` evaluates a query as `getValues` does,
-and gives a `JSONRecord` per element or an `XMLRecord` per item as its node;
-an XML item with an empty string value is a result, which `getValues` leaves out, as `get` does.
+and gives a `JSONRecord` per element or an `XMLRecord` per item as its node.
 
 `SourceIterator.reset(Access)` points an existing iterator at another source so that
 expensive setup (parser, compiled expression) is reused. The XML, JSON and CSVW iterators

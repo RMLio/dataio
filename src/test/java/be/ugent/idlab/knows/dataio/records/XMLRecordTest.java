@@ -32,7 +32,8 @@ public class XMLRecordTest {
         try (XMLSourceIterator it = new XMLSourceIterator(new LocalFileAccess("empty.xml", "src/test/resources/xml"), "/students/student" )) {
             Record result = it.next();
             RecordValue value = result.get("Hobby");
-            assertTrue(value.isEmpty());
+            assertTrue(value.isOk());
+            assertEquals(List.of(""), value.getValue());
         }
     }
 
@@ -62,7 +63,13 @@ public class XMLRecordTest {
         try (XMLSourceIterator it = new XMLSourceIterator(new LocalFileAccess("empty.xml", "src/test/resources/xml"), "/students/student" )) {
             Record result = it.next();
             assertEquals(List.of(new NaturalValue("Venus", NAMESPACES.STRING)), result.getValues("Name"));
-            assertEquals(List.of(), result.getValues("Hobby"));
+            assertEquals(List.of(new NaturalValue("", NAMESPACES.STRING)), result.getValues("Hobby"));
+            NaturalValue student = result.getValues(".").get(0);
+            assertEquals("10Venus", student.lexicalForm().replaceAll("\\s", ""));
+            assertEquals(NAMESPACES.STRING, student.datatype());
+            assertEquals(List.of(new NaturalValue("3", NAMESPACES.INTEGER)), result.getValues("count(*)"));
+            assertEquals(List.of(new NaturalValue("true", NAMESPACES.BOOLEAN)), result.getValues("ID = 10"));
+            assertEquals(List.of(new NaturalValue("10", NAMESPACES.STRING)), result.getValues("data(ID)"));
             assertEquals(List.of(), result.getValues("Unknown"));
             assertThrows(InvalidReferenceException.class, () -> result.getValues("Name["));
         }

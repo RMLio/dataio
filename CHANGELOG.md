@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased
 
 ### Added
-- `Record.getValues(String)` gives the elements of a reference's result as `NaturalValue`s, each a lexical form with its XSD datatype; `JSONRecord` evaluates the JSONPath with a configuration of its own, so that JsonPath's global defaults do not apply. `Record.iterate(String)` gives a query's results with their nodes, a record each in JSON and XML, on which further queries are evaluated.
+- `Record.getValues(String)` gives the elements of a reference's result as `NaturalValue`s, each a lexical form with its XSD datatype, where an XPath atomic result, such as `count(*)`, has the XSD datatype of its XPath type and an XML node is an `xsd:string`; `JSONRecord` evaluates the JSONPath with a configuration of its own, so that JsonPath's global defaults do not apply. `Record.iterate(String)` gives a query's results with their nodes, a record each in JSON and XML, on which further queries are evaluated.
 - `RemoteFileAccess(location, contentType, encoding, compression)` reads a remote file in another encoding or compressed; `VirtualAccess.of(bytes, encoding)` gives bytes in another encoding, such as a message, in UTF-8.
 - `RDFExport` writes RDF quads to an `Export` in any serialization that Jena writes and in any character encoding, and flushes what N-Triples and N-Quads have written; a serialization without graphs refuses a quad in a named graph, a character that the encoding can't represent fails the write, and a second `close()` does nothing.
 - `FileExport` writes tar, tar.gz and tar.xz archives, with entry names of any length, closed once however often `close()` is called, and names the entry of an archive after the file when no name is given, so `dump.nq.zip` holds `dump.nq`; `FileExport.entryName` gives that name for an archive written elsewhere first.
@@ -18,15 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Added a dependency on kafka-clients 4.4.0 for `KafkaMessageAccess`, and on Testcontainers' Kafka module for its test; Testcontainers is 1.21.4, which also reaches Docker Engine 29.
 - Maven Central deployments are named after the artifact and its version, such as `dataio 2.5.0`.
-- HANDBOOK: the agent request contract follows the software-handbook contract of 2026-11-30.
+- HANDBOOK: the agent request contract follows the software-handbook contract of 2026-12-14.
 - `LocalAccessTest` runs on JUnit 5, so it runs at all; its Windows cases compare the file with the access's content as they are, and it holds its own helpers (`LocalAccessTestCore` is removed).
 - `CSVWIteratorTest` reads the UTF-16BE file with either the configuration or the access decoding it, and `TestCore` finds its resource files also on Windows.
 - Shell scripts keep LF line endings (`.gitattributes`).
-- `RDBAccess` gives doubles, dateTimes and booleans in one lexical form per value (XML Schema 1.1), whatever form the database driver gives: `20.0`, `1.65`, `2009-10-10T12:12:22` and `false` where drivers give `20` or `2.0E1`, `2009-10-10 12:12:22.0`, and `0` or `f`. This is the form RML-IO-Registry's cases expect; a canonical form is left to the engine.
+- `RDBAccess` gives doubles, dateTimes and booleans in one lexical form per value (XML Schema 1.1), whatever form the database driver gives: `20.0`, `1.65`, `2009-10-10T12:12:22` and `false` where drivers give `20` or `2.0E1`, `2009-10-10 12:12:22.0`, and `0` or `f`, and a dateTime's offset with its minutes, `+01:00`. This is the form RML-IO-Registry's cases expect; a canonical form is left to the engine.
+- A reference names a CSV file's column exactly. In an SQL result, `CSVRecord`'s `get` and `getDataType` also find the column in upper or lower case, as databases fold unquoted names, so a PostgreSQL column (folded to lower case) has its value and datatype when the mapping names it in upper case; the column with the exact name comes first, whatever the default locale.
+- An empty XML element is the value `""`; only a missing node gives no value, as RML-IO-Registry's XPath text has it.
+- A JSON number with an exponent and without fraction, such as `1e3`, is an integer (`1000`, an `xsd:integer`) when its value is integral and below 10^21, as RML-IO-Registry types a JSON number by its fraction.
 
 ### Fixed
-- `CSVRecord.getDataType` finds the column of a reference in another case, as `get` does, so a PostgreSQL column (folded to lower case) has its datatype also when the mapping names it in upper case.
-- `CSVRecord` takes the column with the reference's exact name before one in another case, whatever the default locale; `RDBAccess`'s XML results leave out a NULL column, where they threw, and give the lexical forms of its CSV results.
+- PostgreSQL `smallint` (`int2`) columns are `xsd:integer` and `timestamptz` columns `xsd:dateTime`, in UTC whatever the JVM's time zone (`RDBAccess` sets the session's time zone).
+- `RDBAccess`'s XML results leave out a NULL column, where they threw, and give the lexical forms, the hex form of binary data and the column labels of its CSV results.
+- A JSON number whose exponent is beyond `BigDecimal`'s range stays an `xsd:double`.
+- `CSVWSourceIterator` counts a row that the strict row length rejects, so the rows after it keep their index.
 - `FileExport` closes its file when the compression can't be opened.
 - `LocalFileAccess` gives a file in another encoding than UTF-8, such as UTF-16, in UTF-8; a CSV file's encoding goes to either the access or the CSVW configuration, which decodes the access's stream.
 - A JSONPath reference that starts with `$` or `[` and contains a space, such as `$['Country Code']`, is kept as is.

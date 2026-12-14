@@ -28,6 +28,7 @@ public class RDBAccessTest {
         Assertions.assertEquals("2009-10-10T12:12:22", RDBAccess.lexicalForm("2009-10-10 12:12:22.0", XSD + "dateTime"));
         Assertions.assertEquals("2009-10-10T12:12:22.12", RDBAccess.lexicalForm("2009-10-10 12:12:22.120", XSD + "dateTime"));
         Assertions.assertEquals("2009-10-10T12:12:22.5+10:00", RDBAccess.lexicalForm("2009-10-10 12:12:22.50+10:00", XSD + "dateTime"));
+        Assertions.assertEquals("2009-10-10T12:12:22-05:00", RDBAccess.lexicalForm("2009-10-10 12:12:22-05", XSD + "dateTime"));
         Assertions.assertEquals("false", RDBAccess.lexicalForm("f", XSD + "boolean"));
         Assertions.assertEquals("true", RDBAccess.lexicalForm("1", XSD + "boolean"));
     }
@@ -41,15 +42,16 @@ public class RDBAccessTest {
 
     @Test
     public void aColumnHasItsDatatypeInEitherCase() {
-        CSVRecord record = new CSVRecord(new String[]{"id"}, new String[]{"10"}, Map.of("id", XSD + "integer"));
+        CSVRecord record = new CSVRecord(new String[]{"id"}, new String[]{"10"}, Map.of("id", XSD + "integer"), true);
         Assertions.assertEquals(XSD + "integer", record.getDataType("ID"));
         Assertions.assertEquals(XSD + "integer", record.getDataType("\"ID\""));
+        Assertions.assertEquals("10", record.get("ID").getValue());
     }
 
     @Test
     public void aColumnWithTheExactNameWins() {
         CSVRecord record = new CSVRecord(new String[]{"ID", "id"}, new String[]{"10", "ten"},
-                Map.of("ID", XSD + "integer", "id", XSD + "string"));
+                Map.of("ID", XSD + "integer", "id", XSD + "string"), true);
         Assertions.assertEquals(XSD + "string", record.getDataType("id"));
         Assertions.assertEquals("ten", record.get("id").getValue());
     }

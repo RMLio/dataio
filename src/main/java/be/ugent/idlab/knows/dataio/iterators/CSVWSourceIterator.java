@@ -1,6 +1,7 @@
 package be.ugent.idlab.knows.dataio.iterators;
 
 import be.ugent.idlab.knows.dataio.access.Access;
+import be.ugent.idlab.knows.dataio.access.RDBAccess;
 import be.ugent.idlab.knows.dataio.exceptions.UnequalHeaderRowLengthException;
 import be.ugent.idlab.knows.dataio.iterators.csvw.CSVWConfiguration;
 import be.ugent.idlab.knows.dataio.record.CSVRecord;
@@ -154,7 +155,8 @@ public class CSVWSourceIterator extends SourceIterator {
         }
         String[] line = this.next;
         this.next = nextLine();
-        // the row is consumed first, so a caller that skips it reads on
+        // the row is consumed and counted first, so a caller that skips it reads on with the right index
+        this.index++;
         if (config.isStrictRowLength() && line.length != header.length) {
             throw new UnequalHeaderRowLengthException(Arrays.toString(header), Arrays.toString(line));
         }
@@ -163,9 +165,7 @@ public class CSVWSourceIterator extends SourceIterator {
             line = applyTrimArray(line, config.getTrim());
         }
 
-        this.index++;
-
-        return replaceNulls(new CSVRecord(header, line, this.access.getDataTypes()));
+        return replaceNulls(new CSVRecord(header, line, this.access.getDataTypes(), this.access instanceof RDBAccess));
     }
 
     @Override

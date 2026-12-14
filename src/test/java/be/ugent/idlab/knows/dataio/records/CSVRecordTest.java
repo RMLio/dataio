@@ -22,9 +22,10 @@ public class CSVRecordTest {
     public void testExistingRecordNormalValue() throws Exception {
         try (CSVSourceIterator it = new CSVSourceIterator(new LocalFileAccess("0001.csv", "src/test/resources/csv"))) {
             Record result = it.next();
-            RecordValue value = result.get("Name");
+            RecordValue value = result.get("name");
             assertTrue(value.isOk());
             assertEquals("Trollekelder", value.getValue());
+            assertTrue(result.get("Name").isNotFound());
         }
     }
 

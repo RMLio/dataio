@@ -135,11 +135,13 @@ and an invalid reference throws an `InvalidReferenceException`.
 The datatype is the record's `getDataType` when it gives one,
 such as an RDB column's datatype (`INT` gives `xsd:integer`),
 and otherwise follows from the value: `xsd:string`, `xsd:integer`, `xsd:double` or `xsd:boolean`.
+An XPath node is an `xsd:string`, its string value, also an empty one,
+and an XPath atomic value, such as `count(*)`, has the XSD datatype of its XPath type.
 
 iterate(String query) returns the results of a query in result order, each a `Record.Result`:
 its `NaturalValue`, as `getValues` gives it, and the record of its node,
 on which further queries are evaluated, such as the fields of a logical view.
-A JSONPath result's element and an XPath result's item have a node, an XPath item with its string value, also an empty one;
+A JSONPath result's element and an XPath result's item have a node;
 the other records give `getValues`' values without node.
 
 ### Export

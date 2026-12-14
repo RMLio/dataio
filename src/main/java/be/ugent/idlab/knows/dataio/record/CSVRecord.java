@@ -18,8 +18,24 @@ public class CSVRecord extends Record {
     // The CSV record that is provided by the Apache CSVParser.
     private final Map<String, String> data;
     private final Map<String, String> datatypes;
+    private final boolean sqlColumns;
 
+    /**
+     * Creates a record of a CSV row, whose references name columns exactly.
+     */
     public CSVRecord(String[] header, String[] data, Map<String, String> datatypes) {
+        this(header, data, datatypes, false);
+    }
+
+    /**
+     * Creates a record of a CSV row.
+     *
+     * @param sqlColumns whether the row is an SQL result,
+     *                   whose references also name a column in upper or lower case,
+     *                   as databases fold unquoted names to one of them
+     */
+    public CSVRecord(String[] header, String[] data, Map<String, String> datatypes, boolean sqlColumns) {
+        this.sqlColumns = sqlColumns;
         this.data = new HashMap<>(header.length);
         if (header.length > data.length) {
             logger.warn("Header has more columns than this row");
@@ -86,12 +102,11 @@ public class CSVRecord extends Record {
     }
 
     /**
-     * Gives the column of a reference: the reference itself if the record has that column, else the reference in upper
-     * case or in lower case if the record has such a column, as databases fold unquoted names to one of them, or else
-     * the reference itself.
+     * Gives the column of a reference: the reference itself, unless the row is an SQL result without that column
+     * and with the reference in upper or lower case as column.
      */
     private String column(String reference) {
-        if (this.data.containsKey(reference)) {
+        if (!sqlColumns || this.data.containsKey(reference)) {
             return reference;
         }
         if (this.data.containsKey(reference.toUpperCase(Locale.ROOT))) {

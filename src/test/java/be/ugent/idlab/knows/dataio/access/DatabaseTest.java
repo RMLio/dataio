@@ -94,11 +94,15 @@ public class DatabaseTest {
             initializeDatabase("src/test/resources/db_setup/postgres_setup.sql", postgreSQLContainer);
             Access access = getRDBAccess(DatabaseType.POSTGRES, postgreSQLContainer);
 
-            String[] header = new String[]{"id", "firstname", "lastname", "sex", "weight", "height", "birthdate", "entrancedate", "paidinadvance", "photo"};
-            String[] expectedValues = new String[]{"10", "Monica", "Geller", "female", "80.25", "1.65", "1981-10-10", "2009-10-10T12:12:22", "false", "89504E470D0A1A0A0000000D49484452000000050000000508060000008D6F26E50000001C4944415408D763F9FFFEBFC37F062005C3201284D031F18258CD04000EF535CBD18E0E1F0000000049454E44AE426082"};
+            String[] header = new String[]{"id", "firstname", "lastname", "sex", "weight", "height", "birthdate", "entrancedate", "paidinadvance", "photo", "age", "dischargedate"};
+            // a timestamptz is given in UTC, whatever the JVM's time zone
+            String discharge = "2009-10-11T08:00:01+00:00";
+            String[] expectedValues = new String[]{"10", "Monica", "Geller", "female", "80.25", "1.65", "1981-10-10", "2009-10-10T12:12:22", "false", "89504E470D0A1A0A0000000D49484452000000050000000508060000008D6F26E50000001C4944415408D763F9FFFEBFC37F062005C3201284D031F18258CD04000EF535CBD18E0E1F0000000049454E44AE426082", "28", discharge};
             CSVRecord expected = new CSVRecord(header, expectedValues, access.getDataTypes());
 
             runTest(access, expected);
+            Assertions.assertEquals("http://www.w3.org/2001/XMLSchema#integer", access.getDataTypes().get("age"));
+            Assertions.assertEquals("http://www.w3.org/2001/XMLSchema#dateTime", access.getDataTypes().get("dischargedate"));
         }
     }
 

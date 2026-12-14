@@ -95,9 +95,12 @@ public class RDBAccess implements Access {
      * Convert a sequence of bytes to a string representation using uppercase hex symbols
      *
      * @param bytes the bytes to convert
-     * @return a string containing the hexadecimal representation of the byte array
+     * @return a string containing the hexadecimal representation of the byte array, or null for null
      */
     private static String bytesToHexString(byte[] bytes) {
+        if (bytes == null) {
+            return null;
+        }
         StringBuilder builder = new StringBuilder();
         for (byte b : bytes) {
             // format: 0 flag for zero-padding, 2 character width, uppercase hexadecimal symbols
@@ -109,9 +112,10 @@ public class RDBAccess implements Access {
     /**
      * Gives a value in one lexical form (XML Schema 1.1) per value, whatever form its database driver gives it, for
      * the datatypes whose forms differ between drivers: a double as Java writes it ({@code 20.0}, {@code 1.65},
-     * {@code INF}), a dateTime with a {@code T} and without trailing zeros in its fraction, and a boolean as
-     * {@code true} or {@code false}. This is the form RML-IO-Registry's cases expect; a canonical form is the engine's
-     * choice. Any other value, and a double that Java can't read, stays as it is.
+     * {@code INF}), a dateTime with a {@code T}, without trailing zeros in its fraction and with minutes in its
+     * time zone offset ({@code +01:00}), and a boolean as {@code true} or {@code false}. This is the form
+     * RML-IO-Registry's cases expect; a canonical form is the engine's choice. Any other value, and a double that Java
+     * can't read, stays as it is.
      *
      * @param data     the value as the driver gives it, or null
      * @param dataType the IRI of the value's natural datatype, or null
@@ -132,7 +136,8 @@ public class RDBAccess implements Access {
             }
             case DATETIME -> data.replaceFirst(" ", "T")
                     .replaceFirst("(\\.\\d*?[1-9])0+(?!\\d)", "$1")
-                    .replaceFirst("\\.0+(?!\\d)", "");
+                    .replaceFirst("\\.0+(?!\\d)", "")
+                    .replaceFirst("([+-]\\d\\d)$", "$1:00");
             case BOOLEAN -> switch (data.toLowerCase()) {
                 case "1", "t", "true" -> "true";
                 case "0", "f", "false" -> "false";
@@ -172,6 +177,10 @@ public class RDBAccess implements Access {
                 Connection connection = DriverManager.getConnection(dsn, connectionProperties);
                 Statement statement = connection.createStatement()
         ) {
+            if (databaseType == DatabaseType.POSTGRES) {
+                // the driver gives a timestamptz in the session's time zone, which it takes from the JVM
+                statement.execute("SET TIME ZONE 'UTC'");
+            }
             try (ResultSet rs = statement.executeQuery(query)) {
                 if ((NAMESPACES.QL + "XPath").equals(contentType)) {
                     inputStream = getXMLInputStream(rs);
@@ -275,9 +284,12 @@ public class RDBAccess implements Access {
             // Iterate over column names
             for (int i = 1; i <= columnCount; i++) {
                 // a NULL is no element, so that the column has no value
-                String data = lexicalForm(rs.getString(i), getColumnDataType(rsmd.getColumnTypeName(i)));
+                // as in the CSV results: binary data in hex, a column by its label
+                String dataType = getColumnDataType(rsmd.getColumnTypeName(i));
+                String data = VARBINARY.equals(dataType) ? bytesToHexString(rs.getBytes(i))
+                        : lexicalForm(rs.getString(i), dataType);
                 if (data != null) {
-                    Element el = doc.createElement(rsmd.getColumnName(i));
+                    Element el = doc.createElement(rsmd.getColumnLabel(i));
                     el.appendChild(doc.createTextNode(data));
                     row.appendChild(el);
                 }
@@ -305,12 +317,12 @@ public class RDBAccess implements Access {
         return switch (type.toUpperCase()) {
             case "BYTEA", "BINARY", "BINARY VARYING", "BINARY LARGE OBJECT", "VARBINARY" -> VARBINARY;
             case "NUMERIC", "DECIMAL" -> DECIMAL;
-            case "SMALLINT", "INT", "INT4", "INT8", "INTEGER", "BIGINT" -> INTEGER;
+            case "SMALLINT", "INT", "INT2", "INT4", "INT8", "INTEGER", "BIGINT" -> INTEGER;
             case "FLOAT", "FLOAT4", "FLOAT8", "REAL", "DOUBLE", "DOUBLE PRECISION" -> DOUBLE;
             case "BIT", "BOOL", "BOOLEAN" -> BOOLEAN;
             case "DATE" -> DATE;
             case "TIME" -> TIME;
-            case "TIMESTAMP", "DATETIME" -> DATETIME;
+            case "TIMESTAMP", "TIMESTAMPTZ", "DATETIME" -> DATETIME;
             default -> null;
         };
     }

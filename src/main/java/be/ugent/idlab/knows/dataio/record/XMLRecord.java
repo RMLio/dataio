@@ -2,7 +2,9 @@ package be.ugent.idlab.knows.dataio.record;
 
 import be.ugent.idlab.knows.dataio.exceptions.InvalidReferenceException;
 import be.ugent.idlab.knows.dataio.utils.NAMESPACES;
+import net.sf.saxon.s9api.ItemType;
 import net.sf.saxon.s9api.SaxonApiException;
+import net.sf.saxon.s9api.XdmAtomicValue;
 import net.sf.saxon.s9api.XPathCompiler;
 import net.sf.saxon.s9api.XdmItem;
 import net.sf.saxon.s9api.XdmValue;
@@ -47,29 +49,32 @@ public class XMLRecord extends Record {
             XdmValue result = compiler.evaluate(reference, item);
             if (result.isEmpty()) {
                 return RecordValue.notFound("Could not find element with reference '" + reference + "'.");
-            } else {
-                List<String> results = new ArrayList<>();
-                result.forEach((node) -> {
-                    String value = node.getStringValue();
-                    // An empty string is not considered "empty" by the XPath evaluator, so check on empty values here!
-                    if (!value.isEmpty()) {
-                        results.add(node.getStringValue());
-                    }
-                });
-                if (results.isEmpty()) {
-                    return RecordValue.empty();
-                } else {
-                    return RecordValue.ok(results);
-                }
             }
+            List<String> results = new ArrayList<>(result.size());
+            result.forEach(node -> results.add(node.getStringValue()));
+            return RecordValue.ok(results);
         } catch (SaxonApiException e1) {
             return RecordValue.error(e1.getMessage());
         }
     }
 
     /**
-     * Gives the items of an XPath query's result on this record's item, in document order,
-     * each with its string value as an xsd:string and its own record.
+     * Gives the items of an XPath reference's result on this record's item, in document order,
+     * each with its string value: a node, such as an element, as an xsd:string,
+     * and an atomic value, such as the result of {@code count()}, with the XSD datatype of its XPath type.
+     *
+     * @param reference the XPath reference to evaluate
+     * @return the elements of the reference's result
+     * @throws InvalidReferenceException when the reference cannot be evaluated
+     */
+    @Override
+    public List<NaturalValue> getValues(String reference) {
+        return iterate(reference).stream().map(Result::value).toList();
+    }
+
+    /**
+     * Gives the items of an XPath query's result on this record's item, as {@link #getValues(String)} does,
+     * each with its own record.
      *
      * @param query the XPath query to evaluate
      * @return the results of the query
@@ -85,7 +90,9 @@ public class XMLRecord extends Record {
         }
         List<Result> results = new ArrayList<>(result.size());
         for (XdmItem element : result) {
-            results.add(new Result(new NaturalValue(element.getStringValue(), NAMESPACES.STRING),
+            String datatype = element instanceof XdmAtomicValue atomic && !ItemType.UNTYPED_ATOMIC.matches(atomic)
+                    ? NAMESPACES.XSD + atomic.getTypeName().getLocalName() : NAMESPACES.STRING;
+            results.add(new Result(new NaturalValue(element.getStringValue(), datatype),
                     new XMLRecord(element, compiler, index)));
         }
         return results;

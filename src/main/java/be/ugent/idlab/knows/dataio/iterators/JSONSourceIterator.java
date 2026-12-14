@@ -4,6 +4,10 @@ import be.ugent.idlab.knows.dataio.access.Access;
 import be.ugent.idlab.knows.dataio.access.VirtualAccess;
 import be.ugent.idlab.knows.dataio.record.JSONRecord;
 import be.ugent.idlab.knows.dataio.record.Record;
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.core.util.JsonParserDelegate;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ValueNode;
 import com.jayway.jsonpath.Configuration;
@@ -17,6 +21,8 @@ import javax.xml.transform.TransformerException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -27,6 +33,12 @@ import java.util.NoSuchElementException;
 public class JSONSourceIterator extends SourceIterator {
     private static final long serialVersionUID = 5727357114356164542L;
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final JsonSurfer SURFER = JsonSurferJackson.createSurfer(new JsonFactory() {
+        @Override
+        public JsonParser createParser(InputStream in) throws IOException {
+            return new IntegralExponents(super.createParser(in));
+        }
+    });
     private Access access;
     private final String iterationPath;
     private transient ResumableParser parser;
@@ -68,7 +80,7 @@ public class JSONSourceIterator extends SourceIterator {
     private void bootstrap() throws SQLException, IOException, ParserConfigurationException, TransformerException {
         prepare();
         this.inputStream = access.getInputStream();
-        this.parser = JsonSurferJackson.INSTANCE.createResumableParser(this.inputStream, this.config);
+        this.parser = SURFER.createResumableParser(this.inputStream, this.config);
         this.parser.parse();
     }
 
@@ -83,7 +95,7 @@ public class JSONSourceIterator extends SourceIterator {
             return;
         }
 
-        this.config = JsonSurferJackson.INSTANCE
+        this.config = SURFER
                 .configBuilder()
                 .bind(iterationPath, (value, context) -> {
                     this.match = value;
@@ -147,5 +159,50 @@ public class JSONSourceIterator extends SourceIterator {
     @Override
     public void close() throws IOException {
         this.inputStream.close();
+    }
+
+    /**
+     * Reads a number with an exponent and without fraction, such as {@code 1e3}, as an integer,
+     * as the JSON natural mapping types a number by its fraction.
+     * Its value is integral and below 10^21, JSON-LD's bound for integers,
+     * which also keeps a huge exponent from being expanded; else it stays a double.
+     */
+    private static class IntegralExponents extends JsonParserDelegate {
+        private static final BigDecimal BOUND = BigDecimal.TEN.pow(21);
+        private BigInteger integral;
+
+        IntegralExponents(JsonParser parser) {
+            super(parser);
+        }
+
+        @Override
+        public JsonToken nextToken() throws IOException {
+            JsonToken token = super.nextToken();
+            integral = null;
+            if (token == JsonToken.VALUE_NUMBER_FLOAT && getText().indexOf('.') < 0) {
+                BigDecimal value;
+                try {
+                    value = getDecimalValue().stripTrailingZeros();
+                } catch (IOException | ArithmeticException | NumberFormatException e) {
+                    // an exponent beyond BigDecimal's range: the double it was
+                    return token;
+                }
+                if (value.scale() <= 0 && value.abs().compareTo(BOUND) < 0) {
+                    integral = value.toBigIntegerExact();
+                    return JsonToken.VALUE_NUMBER_INT;
+                }
+            }
+            return token;
+        }
+
+        @Override
+        public NumberType getNumberType() throws IOException {
+            return integral != null ? NumberType.BIG_INTEGER : super.getNumberType();
+        }
+
+        @Override
+        public BigInteger getBigIntegerValue() throws IOException {
+            return integral != null ? integral : super.getBigIntegerValue();
+        }
     }
 }

@@ -95,6 +95,7 @@ public class JSONRecordTest {
     private static final String DOCUMENT = """
             {"people": [
               {"name": "Venus", "Country Code": "BE", "age": 21, "height": 1.75, "student": true,
+               "steps": 1e3, "weight": 6.5e1, "dust": 1e-3, "light": 1e21, "far": 1e2147483648,
                "nick": null, "pets": ["cat", null, "dog"], "address": {"city": "Ghent"}},
               {"name": "Mars", "age": 30, "pets": []}
             ]}""";
@@ -116,6 +117,12 @@ public class JSONRecordTest {
         assertEquals(List.of(xsd("Venus", "string")), person.getValues("$.name"));
         assertEquals(List.of(xsd("21", "integer")), person.getValues("age"));
         assertEquals(List.of(xsd("1.75", "double")), person.getValues("height"));
+        assertEquals(List.of(xsd("1000", "integer")), person.getValues("steps"));
+        // an exponent beyond BigDecimal's range stays a double
+        assertEquals(NAMESPACES.XSD + "double", person.getValues("far").getFirst().datatype());
+        assertEquals(List.of(xsd("65.0", "double")), person.getValues("weight"));
+        assertEquals(List.of(xsd("0.001", "double")), person.getValues("dust"));
+        assertEquals(List.of(xsd("1.0E21", "double")), person.getValues("light"));
         assertEquals(List.of(xsd("true", "boolean")), person.getValues("student"));
         assertEquals(List.of(xsd("Ghent", "string")), person.getValues("address.city"));
     }

@@ -67,5 +67,8 @@ then
 		git add pom.xml
 		git commit -m "Prepare for next development cycle"
 		git push origin
+
+		# main points at the latest release; the push succeeds only as a fast-forward.
+		git push origin "$tagname^{commit}:main"
 	fi
 fi

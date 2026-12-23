@@ -200,7 +200,8 @@ Step-by-step instructions are in [RELEASE.md](RELEASE.md); this section explains
 Before it commits, `bump-version.sh` checks that no dependency is a `-SNAPSHOT`.
 
 `bump-version.sh` accepts a version `X.Y.Z` or `testrelease-*` and stops on any other
-format. A `testrelease-*` version gets a tag with that bare name. A pushed tag runs the
+format. A `testrelease-*` version gets a tag with that bare name and leaves `main` alone;
+a release moves `main` to its tag as a fast-forward, last, after the next `-SNAPSHOT` is pushed. A pushed tag runs the
 `Maven Central Deployment` job of the shared CI template (`Maven-Central.gitlab-ci.yml` in
 `rml/util/ci-templates`), which runs `mvn clean deploy -P release`.
 A `v*` tag also runs the `Github Release` job (`Github-Release.gitlab-ci.yml`),

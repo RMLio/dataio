@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased
 
 ### Changed
-- `central-publishing-maven-plugin` is 0.12.0, which builds a bundle that Central accepts under Maven 3.10.
+- Updated dependencies, which fixes their known vulnerabilities: postgresql 42.7.15, jsoup 1.24.1, log4j-to-slf4j 2.26.1, and Saxon-HE 12.10, which no longer brings httpclient5; `central-publishing-maven-plugin` 0.12.0, which builds a bundle that Central accepts under Maven 3.10.
 
 ## [2.5.1] - 2026-12-23
 

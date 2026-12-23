@@ -80,7 +80,8 @@ Tests:
     - main
 
 # The tests tagged docker, a job per container, with Docker-in-Docker.
-Docker tests:
+# Hidden (leading dot), so it does not run: the project's runners have no Docker (TODO.md).
+.Docker tests:
   stage: unittests
   image: maven:3-eclipse-temurin-17
   retry: 2

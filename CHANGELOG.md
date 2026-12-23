@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: a `Build` job, with a cache keyed on `pom.xml`, passes its local Maven repository to the later jobs, against Maven Central's rate limit (HANDBOOK, Build and test)
 
 ### Changed
-- CI runs every test class: one job those without Docker, a matrix those tagged `docker` (HANDBOOK, Build and test).
+- CI runs every test class without Docker; the tests tagged `docker` have a matrix job that is off until the runners have Docker (HANDBOOK, Build and test).
 - The compiler builds with `release` 17, which limits the JDK API to Java 17 on any JDK; `JSONRecordTest` compiles on Java 17.
 - `bump-version.sh` also moves `main` to the release (RELEASE.md).
 

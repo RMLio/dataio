@@ -172,8 +172,10 @@ On every branch except `main`:
   It keeps that repository in a cache keyed on `pom.xml`,
   so that Maven Central serves the dependencies about once per `pom.xml` and does not rate-limit them (HTTP 429).
 - `Tests` runs every test that is not tagged `docker`, so a new test class runs without CI changes.
-- `Docker tests` runs the tests tagged `docker` (Testcontainers), a job per container, with Docker-in-Docker:
+- `.Docker tests` runs the tests tagged `docker` (Testcontainers), a job per container, with Docker-in-Docker:
   a new Docker test class needs the `docker` tag and an entry in its matrix.
+  The job is hidden, so CI does not run it, because the project's runners have no Docker;
+  run these tests locally (see the container command above).
 - The included Javadoc check runs in the `unittests` stage, with the `Build` artifact, so Javadoc must build cleanly.
 
 The release jobs (see Release process) download no artifacts.

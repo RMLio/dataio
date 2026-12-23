@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.5.1] - 2026-12-23
+
 ### Added
 - CI: each `v*` tag gets a GitHub release with its changelog section, through the shared Github-Release template
 - CI: a `Build` job, with a cache keyed on `pom.xml`, passes its local Maven repository to the later jobs, against Maven Central's rate limit (HANDBOOK, Build and test)
@@ -268,6 +270,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated excel-streaming-reader to 4.0.5
 - Updated jena-fuseki-* to 4.9.0
 
+[2.5.1]: https://github.com/RMLio/dataio/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/RMLio/dataio/compare/v2.4.2...v2.5.0
 [2.4.2]: https://github.com/RMLio/dataio/compare/v2.4.1...v2.4.2
 [2.4.1]: https://github.com/RMLio/dataio/compare/v2.4.0...v2.4.1

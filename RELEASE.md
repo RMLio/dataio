@@ -22,10 +22,11 @@ Step-by-step instructions for publishing a release. [HANDBOOK.md](HANDBOOK.md) (
    - moves `pom.xml` to the next patch `-SNAPSHOT`, and commits and pushes "Prepare for next development cycle".
 2. Move `main` to the release: `git push origin v<version>^{commit}:main`. `main` always points at the latest release; the push succeeds only as a fast-forward.
 3. The tag pipeline (https://gitlab.ilabt.imec.be/rml/proc/dataio/-/pipelines) runs the `Maven Central Deployment` job, which builds the release with the `release` Maven profile, signs it and deploys it to Maven Central. The new version appears at https://repo1.maven.org/maven2/be/ugent/idlab/knows/dataio/ (this can take up to an hour).
+   The `Github Release` job creates the GitHub release of the tag, with its `CHANGELOG.md` section as notes.
 
 ## After the release
 
-- GitLab mirrors the branches and tags to GitHub (https://github.com/RMLio/dataio); check that the tag is there.
+- GitLab mirrors the branches and tags to GitHub (https://github.com/RMLio/dataio); check that the tag and its release (https://github.com/RMLio/dataio/releases) are there.
 - Update the consumers: algebraic-mapping-operators and MappingWeaver-java (both `dataio.version`): set the property default to the new release, one MR per repo, AMO first. rmlmapper-java pins its own dataio version.
 
 ## When something goes wrong

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+- CI: each `v*` tag gets a GitHub release with its changelog section, through the shared Github-Release template
+
 ## [2.5.0] - 2026-12-23
 
 ### Added

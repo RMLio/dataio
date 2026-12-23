@@ -16,9 +16,15 @@ include:
   - project: 'rml/util/ci-templates'
     ref: main
     file: 'Javadoc-check.gitlab-ci.yml'
+  # Create the GitHub release with the changelog notes
+  - project: 'rml/util/ci-templates'
+    ref: main
+    file: 'Github-Release.gitlab-ci.yml'
 
 
 variables:
+  # The GitHub release of a tag carries its CHANGELOG.md section.
+  GITHUB_REPO: "github.com/RMLio/dataio"
   # This will suppress any download for dependencies and plugins or upload messages which would clutter the console log.
   # `showDateTime` will show the passed time in milliseconds.
   MAVEN_OPTS: "-Dhttps.protocols=TLSv1.2 -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=WARN -Dorg.slf4j.simpleLogger.showDateTime=true -Djava.awt.headless=true"

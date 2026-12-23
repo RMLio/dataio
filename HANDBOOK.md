@@ -195,3 +195,5 @@ Before it commits, `bump-version.sh` checks that no dependency is a `-SNAPSHOT`.
 format. A `testrelease-*` version gets a tag with that bare name. A pushed tag runs the
 `Maven Central Deployment` job of the shared CI template (`Maven-Central.gitlab-ci.yml` in
 `rml/util/ci-templates`), which runs `mvn clean deploy -P release`.
+A `v*` tag also runs the `Github Release` job (`Github-Release.gitlab-ci.yml`),
+which creates the GitHub release of the tag with its `CHANGELOG.md` section as notes.

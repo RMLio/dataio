@@ -7,6 +7,7 @@ import com.opencsv.enums.CSVReaderNullFieldIndicator;
 import org.apache.ibatis.jdbc.ScriptRunner;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.*;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -22,6 +23,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Tag("docker")
 @Testcontainers
 public class DatabaseTest {
 

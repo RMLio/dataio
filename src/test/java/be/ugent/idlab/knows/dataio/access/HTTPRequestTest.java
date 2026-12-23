@@ -7,6 +7,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.jose4j.lang.JoseException;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -59,6 +60,7 @@ public class HTTPRequestTest {
     }
 
     @Nested
+    @Tag("docker")
     @Testcontainers
     class SolidTests {
         @Container

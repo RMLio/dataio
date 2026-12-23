@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - CI: each `v*` tag gets a GitHub release with its changelog section, through the shared Github-Release template
+- CI: a `Build` job, with a cache keyed on `pom.xml`, passes its local Maven repository to the later jobs, against Maven Central's rate limit (HANDBOOK, Build and test)
+
+### Changed
+- CI runs every test class: one job those without Docker, a matrix those tagged `docker` (HANDBOOK, Build and test).
+- The compiler builds with `release` 17, which limits the JDK API to Java 17 on any JDK; `JSONRecordTest` compiles on Java 17.
 
 ## [2.5.0] - 2026-12-23
 

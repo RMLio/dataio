@@ -42,7 +42,7 @@ Where things live:
 
 ## Agent request contract (for AI agents/LLMs)
 
-<!-- software-handbook contract: 2026-12-14 -->
+<!-- software-handbook contract: 2026-12-21 -->
 
 Every implementation request handled by an AI agent/LLM follows these constraints:
 
@@ -60,7 +60,7 @@ Every implementation request handled by an AI agent/LLM follows these constraint
   - This contract holds only general rules for handling a request; project-specific guidance goes in the chapter on that topic.
 - Do not stop at making tests green; align the implementation with the specification or intended design, and document necessary semantic rationale in the handbook.
 - Update existing tests (code or fixtures) in the same patch when the change requires it, and list each update with its reason in the hand-over. Never weaken a test only to make it pass.
-- Update `CHANGELOG.md` for every change when the project keeps one, internal ones included (tests, CI, refactoring, removed code): keep `## Unreleased` a short summary of what changed since the last release. A feature that is new since the last release is one Added line, which later fixes update instead of getting lines of their own. Each line covers one concern; changes of the same concern share a line (such as editorial changes, or updated dependency versions). A line states what is true now, without the old behavior; a fix that only removes a divergence that should not have existed (one part behaving unlike the rest) gets a few words in the line of its concern at most.
+- Update `CHANGELOG.md` for every change when the project keeps one, internal ones included (tests, CI, refactoring, removed code): keep `## Unreleased` a short summary of what changed since the last release: a line names the change and points to the documentation that describes it, repeating none of its detail. A feature that is new since the last release is one Added line, which later fixes update instead of getting lines of their own. Each line covers one concern; changes of the same concern share a line (such as editorial changes, or updated dependency versions). A line states what is true now, without the old behavior; a fix that only removes a divergence that should not have existed (one part behaving unlike the rest) gets a few words in the line of its concern at most.
 - Before handing over, review the patch as the maintainer would (correctness, leaner code and docs, changelog) and fix what you find, so the maintainer's review is the last round.
 - Before a release, review everything changed since the previous release (the code for correctness, the documentation and changelog for accuracy and brevity), check the dependencies (undeclared, outdated, vulnerable, unreleased), and list the open items that change the released artifact, so they ship in this release.
 - Hand over in one short message: what is ready (with a commit message), what needs the maintainer's judgement (each non-obvious removal or changed test, with its evidence), what was verified (commands and results), and the maintainer's next actions in order. Details belong in the changelog and docs.
@@ -159,16 +159,24 @@ and belongs to a single thread. The README documents the measured gains.
 - The tests run on Linux or in a container. Docker must be running for the Testcontainers
   tests (with Docker Engine 29 or later, add `-Dapi.version=1.44`). On Windows, the
   file-access tests fail because of `file:` paths (`/C:/…`). Full suite in a container:
-  `docker run --rm -v "$PWD":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal maven:3.9-eclipse-temurin-21 mvn -B verify -Dapi.version=1.44`.
+  `docker run --rm -v "$PWD":/src -w /src -v /var/run/docker.sock:/var/run/docker.sock maven:3.9-eclipse-temurin-21 sh -c 'TESTCONTAINERS_HOST_OVERRIDE=$(getent ahostsv4 host.docker.internal | head -1 | cut -d" " -f1) mvn -B verify -Dapi.version=1.44'`.
+  Testcontainers gets the IPv4 address of `host.docker.internal`,
+  because the MSSQL test cannot reach the container through the host name.
 
-CI (`.gitlab-ci.yml`) has stages `lint`, `unittests` and `deploy`. The lint stage comes from
-the included templates (shared `rml/util/ci-templates` project): a check that `CHANGELOG.md`
-is updated, and a Javadoc check, so Javadoc must build cleanly. The
-`General` unit test job runs on `maven:3-eclipse-temurin-17` with Docker-in-Docker and runs
-`mvn -Dtest="$TEST" test` once per entry of an explicit test-class matrix, on every branch
-except `main`. A new test class runs in CI only after it is added to that matrix; currently
-`SourceIteratorResetTest`, `WebSocketAccessTest`, `ExportTest` and `CSVNullInjectorTest` are
-outside the matrix.
+CI (`.gitlab-ci.yml`) has stages `lint`, `build`, `unittests` and `deploy`.
+The lint stage holds the included `CHANGELOG` check (shared `rml/util/ci-templates` project),
+which fails when `CHANGELOG.md` is not updated.
+On every branch except `main`:
+- `Build` compiles and resolves every dependency and plugin of the tests,
+  and passes its local Maven repository to the later jobs as an artifact.
+  It keeps that repository in a cache keyed on `pom.xml`,
+  so that Maven Central serves the dependencies about once per `pom.xml` and does not rate-limit them (HTTP 429).
+- `Tests` runs every test that is not tagged `docker`, so a new test class runs without CI changes.
+- `Docker tests` runs the tests tagged `docker` (Testcontainers), a job per container, with Docker-in-Docker:
+  a new Docker test class needs the `docker` tag and an entry in its matrix.
+- The included Javadoc check runs in the `unittests` stage, with the `Build` artifact, so Javadoc must build cleanly.
+
+The release jobs (see Release process) download no artifacts.
 
 ## Test organization
 

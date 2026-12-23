@@ -470,8 +470,8 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.11.0</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
+                    <!-- release also limits the JDK API to java.version, whatever JDK builds -->
+                    <release>${java.version}</release>
                 </configuration>
             </plugin>
             <plugin>

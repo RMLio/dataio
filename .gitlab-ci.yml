@@ -1,5 +1,6 @@
 stages:
   - lint
+  - build
   - unittests
   - deploy
 
@@ -30,14 +31,37 @@ variables:
   MAVEN_OPTS: "-Dhttps.protocols=TLSv1.2 -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=WARN -Dorg.slf4j.simpleLogger.showDateTime=true -Djava.awt.headless=true"
   MAVEN_CLI_OPTS: "-s $CI_PROJECT_DIR/.m2/settings.xml --batch-mode --errors --fail-at-end --show-version -DinstallAtEnd=true -DdeployAtEnd=true"
 
-cache:
-  key: ${CI_JOB_NAME}
-  paths:
-    - .m2/repository
-
 # Cancel pipeline if a newer pipeline is running
 default:
   interruptible: true
+
+###############################
+#                             #
+#     Build                   #
+#                             #
+###############################
+
+# The test jobs and the Javadoc check take the local repository of this job as an artifact,
+# and this job keeps it in a cache until pom.xml changes,
+# so that Maven Central serves the dependencies about once per pom.xml and does not rate-limit them (HTTP 429).
+Build:
+  stage: build
+  image: maven:3-eclipse-temurin-17
+  # Surefire without tests, so that its JUnit provider is downloaded as well.
+  script:
+    - 'mvn $MAVEN_CLI_OPTS test -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false'
+  cache:
+    key:
+      files:
+        - pom.xml
+    paths:
+      - .m2/repository
+  artifacts:
+    paths:
+      - .m2/repository
+    expire_in: 1 day
+  except:
+    - main
 
 ###############################
 #                             #
@@ -45,7 +69,18 @@ default:
 #                             #
 ###############################
 
-General:
+# Every test that needs no Docker.
+Tests:
+  stage: unittests
+  image: maven:3-eclipse-temurin-17
+  retry: 2
+  script:
+    - 'mvn $MAVEN_CLI_OPTS -DexcludedGroups=docker test'
+  except:
+    - main
+
+# The tests tagged docker, a job per container, with Docker-in-Docker.
+Docker tests:
   stage: unittests
   image: maven:3-eclipse-temurin-17
   retry: 2
@@ -60,25 +95,27 @@ General:
     DOCKER_TLS_CERTDIR: ""
     # Improve performance with overlayfs.
     DOCKER_DRIVER: overlay2
-  before_script:
-    - 'mvn clean'
   script:
     - 'mvn $MAVEN_CLI_OPTS -Dtest="$TEST" test'
   parallel:
     matrix:
-      - TEST: [
-        # records
-        CSVRecordTest, JSONRecordTest, XMLRecordTest,
-        # iterator
-        CSVIteratorTest, CSVWIteratorTest, ExcelIteratorTest, HTMLIteratorTest, JSONIteratorTest, ODSIteratorTest, XMLIteratorTest,
-        # stream
-        CSVStreamTest, CSVWStreamTest, ExcelStreamTest, JSONStreamTest, XMLStreamTest, ODSStreamTest,
-        # general access
-        DatabaseTest$$PostgreSQLTest, DatabaseTest$$MSSQLTest, DatabaseTest$$MySQLTestcase, DatabaseTest$$OracleTestcase, KafkaMessageAccessTest, LocalAccessTest, RemoteFileAccessTest, FileStreamsTest, SPARQLTest, WoTTest, HTTPRequestTest$$*,
-        # Flow
-        CSVObservableTest, CSVWObservableTest, ExcelObservableTest, JSONObservableTest, ODSObservableTest, XMLObservableTest,
-        # Serializability
-        IteratorSerializabilityTest, StreamSerializabilityTest, ObservableSerializabilityTest
-      ]
+      - TEST: [ DatabaseTest$$PostgreSQLTest, DatabaseTest$$MSSQLTest, DatabaseTest$$MySQLTestcase, DatabaseTest$$OracleTestcase, KafkaMessageAccessTest, HTTPRequestTest$$SolidTests ]
   except:
     - main
+
+###############################
+#                             #
+#     Included jobs           #
+#                             #
+###############################
+
+# The Javadoc check runs after Build, with its local repository.
+Javadock Check:
+  stage: unittests
+
+# The release jobs download no artifacts: Maven Central Deployment resolves its own dependencies.
+Maven Central Deployment:
+  dependencies: []
+
+Github Release:
+  dependencies: []

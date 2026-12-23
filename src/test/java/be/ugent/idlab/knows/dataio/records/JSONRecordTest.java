@@ -119,7 +119,7 @@ public class JSONRecordTest {
         assertEquals(List.of(xsd("1.75", "double")), person.getValues("height"));
         assertEquals(List.of(xsd("1000", "integer")), person.getValues("steps"));
         // an exponent beyond BigDecimal's range stays a double
-        assertEquals(NAMESPACES.XSD + "double", person.getValues("far").getFirst().datatype());
+        assertEquals(NAMESPACES.XSD + "double", person.getValues("far").get(0).datatype());
         assertEquals(List.of(xsd("65.0", "double")), person.getValues("weight"));
         assertEquals(List.of(xsd("0.001", "double")), person.getValues("dust"));
         assertEquals(List.of(xsd("1.0E21", "double")), person.getValues("light"));

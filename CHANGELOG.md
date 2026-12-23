@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FileExport` writes tar, tar.gz and tar.xz archives, with entry names of any length, closed once however often `close()` is called, and names the entry of an archive after the file when no name is given, so `dump.nq.zip` holds `dump.nq`; `FileExport.entryName` gives that name for an archive written elsewhere first.
 - `CSVWConfigurationBuilder.withStrictRowLength(true)` makes a row whose field count differs from the header's an `UnequalHeaderRowLengthException`, after which the iterator reads on, as RFC 4180 has every line contain the same number of fields; by default such a row is still read, a missing field as null.
 - Unbounded message sources: `MessageAccess` gives a `MessageStream` of messages, each a document of its own, with `KafkaMessageAccess` for a Kafka topic and `WebSocketMessageAccess` for a WebSocket.
+- `bump-version.sh` stops on a `-SNAPSHOT` dependency.
 
 ### Changed
 - Added a dependency on kafka-clients 4.4.0 for `KafkaMessageAccess`, and on Testcontainers' Kafka module for its test; Testcontainers is 1.21.4, which also reaches Docker Engine 29.

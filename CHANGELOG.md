@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.5.0] - 2026-12-23
+
 ### Added
 - `Record.getValues(String)` gives the elements of a reference's result as `NaturalValue`s, each a lexical form with its XSD datatype, where an XPath atomic result, such as `count(*)`, has the XSD datatype of its XPath type and an XML node is an `xsd:string`; `JSONRecord` evaluates the JSONPath with a configuration of its own, so that JsonPath's global defaults do not apply. `Record.iterate(String)` gives a query's results with their nodes, a record each in JSON and XML, on which further queries are evaluated.
 - `RemoteFileAccess(location, contentType, encoding, compression)` reads a remote file in another encoding or compressed; `VirtualAccess.of(bytes, encoding)` gives bytes in another encoding, such as a message, in UTF-8.
@@ -254,6 +256,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated excel-streaming-reader to 4.0.5
 - Updated jena-fuseki-* to 4.9.0
 
+[2.5.0]: https://github.com/RMLio/dataio/compare/v2.4.2...v2.5.0
 [2.4.2]: https://github.com/RMLio/dataio/compare/v2.4.1...v2.4.2
 [2.4.1]: https://github.com/RMLio/dataio/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/RMLio/dataio/compare/v2.3.0...v2.4.0

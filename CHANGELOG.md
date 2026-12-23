@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The compiler builds with `release` 17, which limits the JDK API to Java 17 on any JDK; `JSONRecordTest` compiles on Java 17.
 - `bump-version.sh` also moves `main` to the release (RELEASE.md).
 
+### Fixed
+- 2.5.1 is the first 2.5 release on Maven Central: 2.5.0 is only a GitHub release.
+
 ## [2.5.0] - 2026-12-23
 
 ### Added

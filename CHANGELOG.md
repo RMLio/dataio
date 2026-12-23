@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [2.5.2] - 2026-12-23
+
 ### Changed
 - Updated dependencies, which fixes their known vulnerabilities: postgresql 42.7.15, jsoup 1.24.1, log4j-to-slf4j 2.26.1, and Saxon-HE 12.10, which no longer brings httpclient5; `central-publishing-maven-plugin` 0.12.0, which builds a bundle that Central accepts under Maven 3.10.
 
@@ -273,6 +275,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated excel-streaming-reader to 4.0.5
 - Updated jena-fuseki-* to 4.9.0
 
+[2.5.2]: https://github.com/RMLio/dataio/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/RMLio/dataio/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/RMLio/dataio/compare/v2.4.2...v2.5.0
 [2.4.2]: https://github.com/RMLio/dataio/compare/v2.4.1...v2.4.2
